@@ -2,7 +2,7 @@ import type { Response } from "express";
 import type { TResponse } from "@/app/interfaces";
 
 export const sendResponse = <T>(res: Response, data: TResponse<T>) => {
-  const statusCode = data.status_code ?? data.statusCode ?? 200;
+  const statusCode = data.statusCode ?? 200;
   const meta = data.meta
     ? {
         total: data.meta.total,
@@ -24,7 +24,7 @@ export const sendResponse = <T>(res: Response, data: TResponse<T>) => {
 };
 
 export const sendErrorResponse = <T>(res: Response, data: TResponse<T>) => {
-  const statusCode = data.status_code ?? data.statusCode ?? 500;
+  const statusCode = data.statusCode ?? 500;
   const meta = data.meta
     ? {
         total: data.meta.total,

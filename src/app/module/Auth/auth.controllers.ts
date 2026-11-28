@@ -8,7 +8,7 @@ import {
 } from "@/app/utils";
 import type { TMulterFile } from "@/app/interfaces/multer.types";
 import { authServices } from "./auth.services";
-import { getUserFromRequest } from "./../../utils/get-user-from-req";
+import { getUserFromRequest } from "../../utils/get-user-from-req";
 
 const createUser = catchAsync(async (req, res) => {
   const profileImage = req.file as TMulterFile;
@@ -43,6 +43,22 @@ const verifySignupOTP = catchAsync(async (req, res) => {
 
 const customerLogin = catchAsync(async (req, res) => {
   const result = await authServices.customerLogin(req.body);
+
+  setCookie(res, "refreshToken", result.refreshToken, {
+    httpOnly: true,
+    secure: false,
+    sameSite: "none",
+  });
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "You are logged in successfully.",
+    data: result,
+  });
+});
+
+const adminLogin = catchAsync(async (req, res) => {
+  const result = await authServices.adminLogin(req.body);
 
   setCookie(res, "refreshToken", result.refreshToken, {
     httpOnly: true,
@@ -129,7 +145,7 @@ const changeProfilePicture = catchAsync(async (req, res) => {
   const result = await authServices.changeProfilePicture(user, profileImage);
 
   sendResponse(res, {
-    status_code: httpStatus.OK,
+    statusCode: httpStatus.OK,
     message: "Profile image updated successfully.",
     data: result,
   });
@@ -143,6 +159,7 @@ export const authControllers = {
 
   // Sign In:
   customerLogin,
+  adminLogin,
 
   // Reset password
   forgotPassword,

@@ -33,14 +33,10 @@ import { sendEmail } from "@/app/utils/send-email";
 import type { IJwtUserPayload } from "@/app/interfaces";
 import moment from "moment";
 import { db } from "@/app/db";
-import {
-  users,
-  type TGetUser,
-  type TInsertUser,
-} from "./../../db/schemas/users";
+import { users, type TGetUser, type TInsertUser } from "../../db/schemas/users";
 import { and, eq } from "drizzle-orm";
 import { otps } from "@/app/db/schemas";
-import { checkResendCoolDown, createOrReplaceOTP } from "../Otp";
+import { checkResendCoolDown, createOrReplaceOTP } from "../otp";
 
 /**
  * CREATE USER:
@@ -353,6 +349,94 @@ const customerLogin = async (payload: TLoginPayloadType) => {
   }
 
   if (user.role !== "user") {
+    throw new BadRequest("You are not allowed to login in this portal.");
+  }
+
+  // ?? Check  is OTP already verified:
+  if (!user.isOtpVerified) {
+    throw new BadRequest(
+      "Your account is not verified yet. Please verify with signup OTP.",
+    );
+  }
+
+  // ?? Check is account still pending?:
+  if (user.status === "pending") {
+    throw new ForbiddenError(`Your account is Pending yet. Please verify OTP.`);
+  }
+
+  // ?? Check is account blocked:
+  if (user.status === "blocked") {
+    throw new ForbiddenError(`Your account is blocked.`);
+  }
+
+  // ?? Check is account deleted ?:
+  if (user.status === "deactivated") {
+    throw new ForbiddenError("You account has been deleted.");
+  }
+
+  // ?? Verify is password matched:
+  const isPasswordMatched = await comparePassword(password, user.passwordHash);
+  if (!isPasswordMatched) {
+    throw new BadRequest("Credential not matched.");
+  }
+
+  //  ?? Prepare token payload
+  const tokenPayload: IJwtUserPayload = {
+    id: user.id,
+    name: user?.name,
+    email: user?.email,
+    phone: user?.phone,
+    profileImage: user?.profileImage!,
+    profile_image: user?.profileImage!,
+    status: user?.status,
+    role: user?.role,
+  };
+
+  // ?? Generate JWT Token:
+  const accessToken = createToken(
+    tokenPayload,
+    configs.jwt.accessToken.secret,
+    configs.jwt.accessToken.expiresIn,
+  );
+
+  const refreshToken = createToken(
+    tokenPayload,
+    configs.jwt.refreshToken.secret,
+    configs.jwt.refreshToken.expiresIn,
+  );
+
+  return {
+    accessToken,
+    refreshToken,
+    id: user.id,
+    name: user?.name,
+    email: user?.email,
+    phone: user?.phone,
+    profileImage: user?.profileImage!,
+    status: user?.status,
+    role: user?.role,
+    isOtpVerified: user.isOtpVerified,
+    isTwoFactorEnabled: user.isTwoFactorEnabled,
+  };
+};
+// /**
+//  * Customer LOGIN
+//  */
+const adminLogin = async (payload: TLoginPayloadType) => {
+  const { email, password } = payload;
+
+  // ?? Find User with email:
+  const user = await db.query.users.findFirst({
+    where: {
+      email,
+    },
+  });
+
+  if (!user) {
+    throw new NotFoundError("User not found.");
+  }
+
+  if (user.role === "user") {
     throw new BadRequest("You are not allowed to login in this portal.");
   }
 
@@ -893,6 +977,7 @@ export const authServices = {
   resendSignupOTP,
   verifySignupOTP,
   customerLogin,
+  adminLogin,
   forgotPassword,
   verifyResetPasswordOTP,
   resetPassword,

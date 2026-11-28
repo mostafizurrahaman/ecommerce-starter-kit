@@ -34,6 +34,11 @@ router.post(
   validateRequest(authValidations.loginSchema),
   authControllers.customerLogin,
 );
+router.post(
+  "/admin-login",
+  validateRequest(authValidations.loginSchema),
+  authControllers.adminLogin,
+);
 
 router.post(
   "/forgot-password",

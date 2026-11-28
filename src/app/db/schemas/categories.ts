@@ -23,10 +23,9 @@ export const categories = pgTable(
     id: uuid("category_id").defaultRandom().primaryKey(),
 
     // Self-referencing parent category
-    parentId: uuid("parent_id").references(
-      (): AnyPgColumn => categories.id,
-      { onDelete: "restrict" },
-    ),
+    parentId: uuid("parent_id").references((): AnyPgColumn => categories.id, {
+      onDelete: "restrict",
+    }),
 
     title: varchar("title", { length: 255 }).notNull(),
 
@@ -60,3 +59,6 @@ export const categories = pgTable(
     index("category_display_order_index").on(table.displayOrder),
   ],
 );
+
+export type TCategoryInsertPayloadType = typeof categories.$inferInsert;
+export type TCategoryGetPayloadType = typeof categories.$inferSelect;

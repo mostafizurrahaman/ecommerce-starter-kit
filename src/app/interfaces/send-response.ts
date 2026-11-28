@@ -7,7 +7,6 @@ export type TMeta = {
 };
 
 export type TResponse<T> = {
-  status_code?: number;
   statusCode?: number;
   message: string;
   meta?: TMeta;
