@@ -122,6 +122,19 @@ const refreshToken = catchAsync(async (req, res) => {
   });
 });
 
+const changeProfilePicture = catchAsync(async (req, res) => {
+  const user = await getUserFromRequest(req);
+  const profile_image = req.file as TMulterFile;
+
+  const result = await authServices.changeProfilePicture(user, profile_image);
+
+  sendResponse(res, {
+    status_code: httpStatus.OK,
+    message: "Profile image updated successfully.",
+    data: result,
+  });
+});
+
 export const authControllers = {
   // Signup
   createUser,

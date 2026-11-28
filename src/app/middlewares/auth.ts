@@ -59,7 +59,7 @@ export const auth = (...requiredRoles: TUserRole[]) => {
       throw new AppError(httpStatus.GONE, "Your account has been deactivated");
     }
 
-    if (!user.is_otp_verified) {
+    if (!user.isOtpVerified) {
       throw new AppError(httpStatus.FORBIDDEN, "Please verify your account");
     }
 
@@ -71,9 +71,9 @@ export const auth = (...requiredRoles: TUserRole[]) => {
      * 5. Token invalidation check
      */
     if (
-      user.password_changed_at &&
+      user.passwordChangedAt &&
       isJwtIssuedBeforePasswordChanged(
-        user.password_changed_at,
+        user.passwordChangedAt,
         decoded.iat as number,
       )
     ) {
@@ -102,9 +102,9 @@ export const auth = (...requiredRoles: TUserRole[]) => {
     const userActivity: Partial<TInsertUser> = {};
 
     if (req.path.includes("login")) {
-      userActivity.last_login = new Date();
+      userActivity.lastLogin = new Date();
     }
-    userActivity.last_activity = new Date();
+    userActivity.lastActivity = new Date();
 
     await db.update(users).set(userActivity).where(eq(users.id, user.id));
 

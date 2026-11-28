@@ -1,6 +1,5 @@
 import { index, pgTable, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { attribute_values } from "./attribute_values";
-
 import { timestamps } from "./timestamps";
 import { variants } from "./variants";
 
@@ -9,11 +8,11 @@ export const variantAttributeValues = pgTable(
   {
     id: uuid("variant_attribute_value_id").defaultRandom().primaryKey(),
 
-    variant_id: uuid("variant_id")
+    variantId: uuid("variant_id")
       .notNull()
       .references(() => variants.id, { onDelete: "cascade" }),
 
-    attribute_value_id: uuid("attribute_value_id")
+    attributeValueId: uuid("attribute_value_id")
       .notNull()
       .references(() => attribute_values.id, { onDelete: "restrict" }),
 
@@ -21,9 +20,9 @@ export const variantAttributeValues = pgTable(
   },
   (table) => [
     uniqueIndex("variant_attribute_value_unique_idx").on(
-      table.variant_id,
-      table.attribute_value_id,
+      table.variantId,
+      table.attributeValueId,
     ),
-    index("vav_attribute_value_id_idx").on(table.attribute_value_id),
+    index("vav_attribute_value_id_idx").on(table.attributeValueId),
   ],
 );

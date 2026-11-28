@@ -14,25 +14,25 @@ export const couponUsages = pgTable(
   "coupon_usages",
   {
     id: uuid("code_usages_id").defaultRandom().primaryKey(),
-    coupon_id: uuid("coupon_id")
+    couponId: uuid("coupon_id")
       .notNull()
       .references(() => coupons.id, {
         onDelete: "cascade",
       }),
-    user_id: uuid("user_id").references(() => users.id, {
+    userId: uuid("user_id").references(() => users.id, {
       onDelete: "cascade",
     }),
-    order_id: uuid("order_id")
+    orderId: uuid("order_id")
       .notNull()
       .references(() => orders.id, {
         onDelete: "cascade",
       }),
-    guest_phone: varchar("guest_phone", { length: 20 }),
-    discount_amount: numeric("discount_amount", {
+    guestPhone: varchar("guest_phone", { length: 20 }),
+    discountAmount: numeric("discount_amount", {
       precision: 12,
       scale: 2,
     }).notNull(),
-    used_at: timestamp("used_at", {
+    usedAt: timestamp("used_at", {
       withTimezone: true,
       mode: "date",
     })
@@ -40,9 +40,9 @@ export const couponUsages = pgTable(
       .notNull(),
   },
   (table) => [
-    index("coupon_usages_coupon_id_idx").on(table.coupon_id),
-    index("coupon_usages_user_id_idx").on(table.user_id),
-    index("coupon_usages_guest_phone_idx").on(table.guest_phone),
-    index("coupon_usages_order_id_idx").on(table.order_id),
+    index("coupon_usages_coupon_id_idx").on(table.couponId),
+    index("coupon_usages_user_id_idx").on(table.userId),
+    index("coupon_usages_guest_phone_idx").on(table.guestPhone),
+    index("coupon_usages_order_id_idx").on(table.orderId),
   ],
 );

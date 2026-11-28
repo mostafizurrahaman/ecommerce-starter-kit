@@ -4,7 +4,6 @@ import {
   jsonb,
   numeric,
   pgTable,
-  text,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -15,31 +14,31 @@ export const orderItems = pgTable(
   "order_items",
   {
     id: uuid("order_items").defaultRandom().primaryKey(),
-    order_id: uuid("order_id")
+    orderId: uuid("order_id")
       .notNull()
       .references(() => orders.id, {
         onDelete: "cascade",
       }),
-    variant_id: uuid("variant_id").references(() => variants.id, {
+    variantId: uuid("variant_id").references(() => variants.id, {
       onDelete: "set null",
     }),
-    product_title: varchar("product_title", { length: 255 }).notNull(),
-    variant_sku: varchar("variant_sku", { length: 100 }).notNull(),
-    attribute_summary: jsonb("attribute_summary").notNull(),
-    unit_price: numeric("unit_price", {
+    productTitle: varchar("product_title", { length: 255 }).notNull(),
+    variantSku: varchar("variant_sku", { length: 100 }).notNull(),
+    attributeSummary: jsonb("attribute_summary").notNull(),
+    unitPrice: numeric("unit_price", {
       precision: 12,
       scale: 2,
     }).notNull(),
     quantity: integer("quantity").notNull(),
-    line_total: numeric({
+    lineTotal: numeric("line_total", {
       precision: 12,
       scale: 2,
     }).notNull(),
   },
   (table) => {
     return [
-      index("order_item_order_idx").on(table.order_id),
-      index("order_item_variant_idx").on(table.variant_id),
+      index("order_item_order_idx").on(table.orderId),
+      index("order_item_variant_idx").on(table.variantId),
     ];
   },
 );

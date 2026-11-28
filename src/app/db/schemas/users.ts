@@ -31,40 +31,40 @@ export const users = pgTable(
     name: varchar("name", { length: 255 }).notNull(),
     email: varchar("email", { length: 255 }).unique().notNull(),
     phone: varchar("phone", { length: 20 }).unique().notNull(),
-    password_hash: text("password_hash").notNull(),
-    profile_image: text("profile_image"),
+    passwordHash: text("password_hash").notNull(),
+    profileImage: text("profile_image"),
     // roles:
     role: UserRoleEnum("role").default("user").notNull(),
 
     // status flag:
     status: UserStatus("status").default("pending").notNull(),
-    is_otp_verified: boolean("is_otp_verified").default(false).notNull(),
-    is_two_factor_enabled: boolean("is_two_factor_enabled")
+    isOtpVerified: boolean("is_otp_verified").default(false).notNull(),
+    isTwoFactorEnabled: boolean("is_two_factor_enabled")
       .default(false)
       .notNull(),
 
     // blocked reason
-    blocked_reason: varchar("blocked_reason", { length: 255 }),
-    deletion_reason: varchar("deletion_reason", { length: 255 }),
+    blockedReason: varchar("blocked_reason", { length: 255 }),
+    deletionReason: varchar("deletion_reason", { length: 255 }),
 
     // timestamps
-    password_changed_at: timestamp("password_changed_at", {
+    passwordChangedAt: timestamp("password_changed_at", {
       withTimezone: true,
       mode: "date",
     }).defaultNow(),
-    verified_at: timestamp("verified_at", {
+    verifiedAt: timestamp("verified_at", {
       withTimezone: true,
       mode: "date",
     }),
-    blocked_at: timestamp("blocked_at", {
+    blockedAt: timestamp("blocked_at", {
       withTimezone: true,
       mode: "date",
     }),
-    last_login: timestamp("last_login", {
+    lastLogin: timestamp("last_login", {
       withTimezone: true,
       mode: "date",
     }),
-    last_activity: timestamp("last_activity", {
+    lastActivity: timestamp("last_activity", {
       withTimezone: true,
       mode: "date",
     }),

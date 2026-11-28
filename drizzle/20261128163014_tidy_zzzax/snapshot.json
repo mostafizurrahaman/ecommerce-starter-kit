@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8aa0688c-8369-4083-8f69-d69c056cb978",
+  "prevIds": [
+    "89e6cd96-f19a-4924-ac48-6cb7ec16ae07"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "password_changed_at"
+      ],
+      "writes": [
+        "s|colprop|public.users.password_changed_at.default"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.password_changed_at"
+      ],
+      "sqlHash": "9d1efd65f81b0658"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"users\",\"password_changed_at\"]",
+      "set": {
+        "default": "now()"
+      }
+    }
+  ]
+}

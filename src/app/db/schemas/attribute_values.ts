@@ -4,13 +4,13 @@ import { attributes } from "./attributes";
 
 export const attribute_values = pgTable("attribute_values", {
   id: uuid("attribute_value_id").defaultRandom().primaryKey(),
-  attribute_id: uuid("attribute_id").references(() => attributes.id, {
+  attributeId: uuid("attribute_id").references(() => attributes.id, {
     onDelete: "cascade",
   }),
   value: varchar("name", { length: 100 }).notNull(),
   slug: varchar("slug", { length: 120 }).unique().notNull(),
-  color_hex: varchar("color_hex", { length: 20 }),
-  image_url: text("image_url"),
-  sort_order: smallint("sort_order").default(0).notNull(),
+  colorHex: varchar("color_hex", { length: 20 }),
+  imageUrl: text("image_url"),
+  sortOrder: smallint("sort_order").default(0).notNull(),
   ...timestamps,
 });

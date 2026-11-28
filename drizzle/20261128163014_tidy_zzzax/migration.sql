@@ -1,0 +1,1 @@
+ALTER TABLE "users" ALTER COLUMN "password_changed_at" SET DEFAULT now();

@@ -16,21 +16,21 @@ export const mediaUploads = pgTable(
   "media_uploads",
   {
     id: uuid("media_id").defaultRandom().primaryKey(),
-    uploaded_by: uuid("uploaded_by").references(() => users.id, {
+    uploadedBy: uuid("uploaded_by").references(() => users.id, {
       onDelete: "set null",
     }),
-    product_id: uuid("product_id")
+    productId: uuid("product_id")
       .notNull()
       .references(() => products.id, {
         onDelete: "cascade",
       }),
     url: text("url").notNull(),
-    public_id: varchar("public_id").notNull(),
+    publicId: varchar("public_id").notNull(),
     status: mediaStatusEnum("status").notNull().default("pending"),
     ...timestamps,
   },
   (table) => [
-    index("media_status_created_at_idx").on(table.status, table.created_at),
-    index("media_product_idx").on(table.product_id),
+    index("media_status_created_at_idx").on(table.status, table.createdAt),
+    index("media_product_idx").on(table.productId),
   ],
 );

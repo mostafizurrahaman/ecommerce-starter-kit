@@ -1,14 +1,17 @@
 export type TMeta = {
-   total: number;
-   page: number;
-   limit: number;
-   totalPages: number;
+  total: number;
+  page: number;
+  limit: number;
+  total_pages?: number;
+  totalPages?: number;
 };
 
 export type TResponse<T> = {
-   statusCode: number;
-   message: string;
-   meta?: TMeta;
-   data: T;
-   nextStep?: string;
+  status_code?: number;
+  statusCode?: number;
+  message: string;
+  meta?: TMeta;
+  data: T;
+  next_step?: string;
+  nextStep?: string;
 };

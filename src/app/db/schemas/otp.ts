@@ -2,7 +2,6 @@ import {
   index,
   pgEnum,
   pgTable,
-  serial,
   timestamp,
   uuid,
   varchar,
@@ -15,25 +14,25 @@ export const otps = pgTable(
   "otps",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    user_id: uuid("user_id")
+    userId: uuid("user_id")
       .unique()
       .notNull()
       .references(() => users.id, {
         onDelete: "cascade",
       }),
     type: otpEnum("type").notNull(),
-    otp_hash: varchar("otp_hash", { length: 255 }).notNull(),
-    expires_at: timestamp("expires_at", {
+    otpHash: varchar("otp_hash", { length: 255 }).notNull(),
+    expiresAt: timestamp("expires_at", {
       withTimezone: true,
       mode: "date",
     }).notNull(),
-    created_at: timestamp("created_at", {
+    createdAt: timestamp("created_at", {
       withTimezone: true,
       mode: "date",
     })
       .defaultNow()
       .notNull(),
-    updated_at: timestamp("updated_at", {
+    updatedAt: timestamp("updated_at", {
       withTimezone: true,
       mode: "date",
     })
@@ -42,10 +41,10 @@ export const otps = pgTable(
       .notNull(),
   },
   (table) => {
-    return [index("otp_user_index").on(table.user_id)];
+    return [index("otp_user_index").on(table.userId)];
   },
 );
 
 export type TOtpInsertType = typeof otps.$inferInsert;
 export type TOtpGetType = typeof otps.$inferSelect;
-export type TOtpType = (typeof otpEnum.enumValues)[number]
+export type TOtpType = (typeof otpEnum.enumValues)[number];

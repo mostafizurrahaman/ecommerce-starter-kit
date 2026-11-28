@@ -48,7 +48,7 @@ export const relations = defineRelations(
   (r) => ({
     addresses: {
       user: r.one.users({
-        from: r.addresses.user_id,
+        from: r.addresses.userId,
         to: r.users.id,
       }),
       orders: r.many.orders(),
@@ -56,14 +56,14 @@ export const relations = defineRelations(
 
     attribute_values: {
       attribute: r.one.attributes({
-        from: r.attribute_values.attribute_id,
+        from: r.attribute_values.attributeId,
         to: r.attributes.id,
       }),
       productVariants: r.many.variantAttributeValues(),
     },
 
     attributes: {
-      attribute_values: r.many.attribute_values(),
+      attributeValues: r.many.attribute_values(),
       categories: r.many.categoryAttributes(),
     },
 
@@ -73,25 +73,25 @@ export const relations = defineRelations(
 
     categories: {
       parent: r.one.categories({
-        from: r.categories.parent_id,
+        from: r.categories.parentId,
         to: r.categories.id,
       }),
       children: r.many.categories({
         from: r.categories.id,
-        to: r.categories.parent_id,
+        to: r.categories.parentId,
       }),
       products: r.many.products(),
-      category_attributes: r.many.categoryAttributes(),
+      categoryAttributes: r.many.categoryAttributes(),
     },
 
     cart_items: {
       cart: r.one.carts({
-        from: r.cart_items.cart_id,
+        from: r.cart_items.cartId,
         to: r.carts.id,
         optional: false,
       }),
       variant: r.one.variants({
-        from: r.cart_items.variant_id,
+        from: r.cart_items.variantId,
         to: r.variants.id,
         optional: false,
       }),
@@ -99,26 +99,26 @@ export const relations = defineRelations(
 
     carts: {
       user: r.one.users({
-        from: r.carts.user_id,
+        from: r.carts.userId,
         to: r.users.id,
         optional: true,
       }),
       coupon: r.one.coupons({
-        from: r.carts.coupon_id,
+        from: r.carts.couponId,
         to: r.coupons.id,
         optional: true,
       }),
-      cart_items: r.many.cart_items(),
+      cartItems: r.many.cart_items(),
     },
 
     categoryAttributes: {
       category: r.one.categories({
-        from: r.categoryAttributes.category_id,
+        from: r.categoryAttributes.categoryId,
         to: r.categories.id,
         optional: false,
       }),
       attribute: r.one.attributes({
-        from: r.categoryAttributes.attribute_id,
+        from: r.categoryAttributes.attributeId,
         to: r.attributes.id,
         optional: false,
       }),
@@ -132,16 +132,16 @@ export const relations = defineRelations(
 
     couponUsages: {
       coupon: r.one.coupons({
-        from: r.couponUsages.coupon_id,
+        from: r.couponUsages.couponId,
         to: r.coupons.id,
         optional: false,
       }),
       user: r.one.users({
-        from: r.couponUsages.user_id,
+        from: r.couponUsages.userId,
         to: r.users.id,
       }),
       order: r.one.orders({
-        from: r.couponUsages.order_id,
+        from: r.couponUsages.orderId,
         to: r.orders.id,
         optional: false,
       }),
@@ -149,47 +149,47 @@ export const relations = defineRelations(
 
     mediaUploads: {
       uploader: r.one.users({
-        from: r.mediaUploads.uploaded_by,
+        from: r.mediaUploads.uploadedBy,
         to: r.users.id,
       }),
       product: r.one.products({
-        from: r.mediaUploads.product_id,
+        from: r.mediaUploads.productId,
         to: r.products.id,
       }),
     },
 
     orders: {
       user: r.one.users({
-        from: r.orders.user_id,
+        from: r.orders.userId,
         to: r.users.id,
       }),
       address: r.one.addresses({
-        from: r.orders.address_id,
+        from: r.orders.addressId,
         to: r.addresses.id,
       }),
       coupon: r.one.coupons({
-        from: r.orders.coupon_id,
+        from: r.orders.couponId,
         to: r.coupons.id,
       }),
-      order_items: r.many.orderItems(),
+      orderItems: r.many.orderItems(),
       couponUsages: r.many.couponUsages(),
     },
 
     orderItems: {
       order: r.one.orders({
-        from: r.orderItems.order_id,
+        from: r.orderItems.orderId,
         to: r.orders.id,
         optional: false,
       }),
       variant: r.one.variants({
-        from: r.orderItems.variant_id,
+        from: r.orderItems.variantId,
         to: r.variants.id,
       }),
     },
 
     otps: {
       user: r.one.users({
-        from: r.otps.user_id,
+        from: r.otps.userId,
         to: r.users.id,
         optional: false,
       }),
@@ -197,71 +197,71 @@ export const relations = defineRelations(
 
     productImages: {
       product: r.one.products({
-        from: r.productImages.product_id,
+        from: r.productImages.productId,
         to: r.products.id,
         optional: false,
       }),
       variant: r.one.variants({
-        from: r.productImages.variant_id,
+        from: r.productImages.variantId,
         to: r.variants.id,
       }),
     },
 
     products: {
       user: r.one.users({
-        from: r.products.created_by,
+        from: r.products.createdBy,
         to: r.users.id,
       }),
       brand: r.one.brands({
-        from: r.products.brand_id,
+        from: r.products.brandId,
         to: r.brands.id,
       }),
       category: r.one.categories({
-        from: r.products.category_id,
+        from: r.products.categoryId,
         to: r.categories.id,
         optional: false,
       }),
       variants: r.many.variants(),
       images: r.many.productImages(),
-      media_uploads: r.many.mediaUploads(),
+      mediaUploads: r.many.mediaUploads(),
     },
 
     variants: {
       product: r.one.products({
-        from: r.variants.product_id,
+        from: r.variants.productId,
         to: r.products.id,
         optional: false,
       }),
       orders: r.many.orderItems(),
       images: r.many.productImages(),
-      cart_items: r.many.cart_items(),
-      attribute_values: r.many.variantAttributeValues(),
+      cartItems: r.many.cart_items(),
+      attributeValues: r.many.variantAttributeValues(),
     },
 
     users: {
       otp: r.one.otps({
         from: r.users.id,
-        to: r.otps.user_id,
+        to: r.otps.userId,
       }),
       addresses: r.many.addresses(),
       cart: r.one.carts({
         from: r.users.id,
-        to: r.carts.user_id,
+        to: r.carts.userId,
       }),
       couponUsages: r.many.couponUsages(),
       orders: r.many.orders(),
       products: r.many.products(),
-      media_uploads: r.many.mediaUploads(),
+      mediaUploads: r.many.mediaUploads(),
     },
 
     variantAttributeValues: {
-      product_variant: r.one.variants({
-        from: r.variantAttributeValues.variant_id,
+      productVariant: r.one.variants({
+        from: r.variantAttributeValues.variantId,
         to: r.variants.id,
         optional: false,
       }),
-      product_attribute_value: r.one.attribute_values({
-        from: r.variantAttributeValues.attribute_value_id,
+      productAttributeValue: r.one.attribute_values({
+        from: r.variantAttributeValues.attributeValueId,
         to: r.attribute_values.id,
         optional: false,
       }),

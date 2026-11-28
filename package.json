@@ -11,6 +11,7 @@
       "db:pull": "bunx drizzle-kit pull",
       "db:studio": "bunx drizzle-kit studio",
       "db:check": "bunx drizzle-kit check",
+      "db:reset": "bun run ./scripts/reset-db.ts",
       "seed": "bun run ./src/app/seeds/seed-sample-data.ts"
    },
    "devDependencies": {

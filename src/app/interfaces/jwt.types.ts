@@ -7,6 +7,7 @@ export interface IJwtUserPayload extends JwtPayload {
   email: string;
   phone: string;
   role: TUserRole;
-  profile_image: string;
+  profileImage?: string;
+  profile_image?: string;
   status: TUserStatus;
 }

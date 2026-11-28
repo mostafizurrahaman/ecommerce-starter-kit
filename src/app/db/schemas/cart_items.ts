@@ -6,12 +6,12 @@ export const cart_items = pgTable(
   "cart_items",
   {
     id: uuid("cart_item_id").defaultRandom().primaryKey(),
-    cart_id: uuid("cart_id")
+    cartId: uuid("cart_id")
       .notNull()
       .references(() => carts.id, {
         onDelete: "cascade",
       }),
-    variant_id: uuid("variant_id")
+    variantId: uuid("variant_id")
       .notNull()
       .references(() => variants.id, {
         onDelete: "cascade",
@@ -20,8 +20,8 @@ export const cart_items = pgTable(
   },
   (table) => [
     uniqueIndex("cart_variant_unique_index").on(
-      table.cart_id,
-      table.variant_id,
+      table.cartId,
+      table.variantId,
     ),
   ],
 );

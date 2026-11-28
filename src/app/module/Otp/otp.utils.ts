@@ -36,23 +36,23 @@ export const createOrReplaceOTP = async (
     .toDate();
 
   const otpPayload: TOtpInsertType = {
-    user_id,
-    otp_hash,
-    expires_at: expiresAt,
+    userId: user_id,
+    otpHash: otp_hash,
+    expiresAt,
     type,
-    updated_at: now,
+    updatedAt: now,
   };
 
   const [result] = await database
     .insert(otps)
     .values(otpPayload)
     .onConflictDoUpdate({
-      target: otps.user_id,
+      target: otps.userId,
       set: {
         type,
-        otp_hash,
-        expires_at: expiresAt,
-        updated_at: now,
+        otpHash: otp_hash,
+        expiresAt,
+        updatedAt: now,
       },
     })
     .returning();

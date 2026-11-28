@@ -59,7 +59,7 @@ const createUser = async (
   });
 
   if (existingUser) {
-    if (existingUser.is_otp_verified) {
+    if (existingUser.isOtpVerified) {
       throw new BadRequest(
         `This email already in use. Account status "${existingUser.status}"`,
       );
@@ -67,14 +67,14 @@ const createUser = async (
       // ?? Find the otp for this user :
       const existingOTP = await db.query.otps.findFirst({
         where: {
-          user_id: existingUser.id,
+          userId: existingUser.id,
           type: "signup",
         },
       });
 
       // ?? Cooldown:
       if (existingOTP) {
-        checkResendCoolDown(existingOTP.updated_at);
+        checkResendCoolDown(existingOTP.updatedAt);
       }
 
       const otp = await createOrReplaceOTP(existingUser.id, "signup");
@@ -135,20 +135,20 @@ const createUser = async (
         name,
         email,
         phone,
-        password_hash: hashedPassword,
-        profile_image: newProfileUrl,
+        passwordHash: hashedPassword,
+        profileImage: newProfileUrl,
       };
 
       const [newUser] = await tx.insert(users).values(userPayload).returning({
         id: users.id,
         name: users.name,
         email: users.email,
-        profile_image: users.profile_image,
+        profileImage: users.profileImage,
         phone: users.phone,
         status: users.status,
         role: users.role,
-        is_otp_verified: users.is_otp_verified,
-        created_at: users.created_at,
+        isOtpVerified: users.isOtpVerified,
+        createdAt: users.createdAt,
       });
 
       if (!newUser) {
@@ -202,7 +202,7 @@ const resendSignupOTP = async (payload: TResendSignupOTPPayloadType) => {
   }
 
   // ?? Check  is OTP already verified:
-  if (user.is_otp_verified) {
+  if (user.isOtpVerified) {
     throw new BadRequest("You account has already been verified.");
   }
 
@@ -216,13 +216,13 @@ const resendSignupOTP = async (payload: TResendSignupOTPPayloadType) => {
   // ?? Find OTP:
   const otp = await db.query.otps.findFirst({
     where: {
-      user_id: user.id,
+      userId: user.id,
     },
   });
 
   // ?? Check  Cooldown period:
   if (otp) {
-    checkResendCoolDown(otp.updated_at);
+    checkResendCoolDown(otp.updatedAt);
   }
 
   // ?? Generate a new OTP:
@@ -241,7 +241,7 @@ const resendSignupOTP = async (payload: TResendSignupOTPPayloadType) => {
   );
 
   return {
-    resendAvailableAt: moment(newOtp.updated_at)
+    resendAvailableAt: moment(newOtp.updatedAt)
       .add(configs.otpSettings.resendWindowInSeconds, "seconds")
       ?.toDate(),
   };
@@ -264,7 +264,7 @@ const verifySignupOTP = async (payload: TVerifySignupOTPPayloadType) => {
   }
 
   // ?? Check  is OTP already verified:
-  if (user.is_otp_verified) {
+  if (user.isOtpVerified) {
     throw new BadRequest("You account has already been verified.");
   }
 
@@ -278,7 +278,7 @@ const verifySignupOTP = async (payload: TVerifySignupOTPPayloadType) => {
   // ?? Find OTP:
   const existingOTP = await db.query.otps.findFirst({
     where: {
-      user_id: user?.id,
+      userId: user?.id,
       type: "signup",
     },
   });
@@ -287,12 +287,12 @@ const verifySignupOTP = async (payload: TVerifySignupOTPPayloadType) => {
     throw new BadRequest("Invalid OTP");
   }
 
-  if (existingOTP.expires_at < moment().toDate()) {
+  if (existingOTP.expiresAt < moment().toDate()) {
     throw new BadRequest("OTP has been expired.");
   }
 
   // ?? Is OTP Matched?:
-  const isOtpMatched = await comparePassword(otp, existingOTP.otp_hash);
+  const isOtpMatched = await comparePassword(otp, existingOTP.otpHash);
   if (!isOtpMatched) {
     throw new BadRequest("Invalid OTP");
   }
@@ -303,28 +303,28 @@ const verifySignupOTP = async (payload: TVerifySignupOTPPayloadType) => {
       const [updatedUser] = await tx
         .update(users)
         .set({
-          is_otp_verified: true,
+          isOtpVerified: true,
           status: "active",
-          verified_at: new Date(),
+          verifiedAt: new Date(),
         })
         .where(eq(users.id, user.id))
         .returning({
           id: users.id,
           name: users.name,
           email: users.email,
-          profile_image: users.profile_image,
+          profileImage: users.profileImage,
           phone: users.phone,
           status: users.status,
           role: users.role,
-          is_otp_verified: users.is_otp_verified,
-          created_at: users.created_at,
+          isOtpVerified: users.isOtpVerified,
+          createdAt: users.createdAt,
         });
 
       if (!updatedUser) {
         throw new BadRequest("Failed to update user.");
       }
 
-      await tx.delete(otps).where(eq(otps.user_id, updatedUser.id));
+      await tx.delete(otps).where(eq(otps.userId, updatedUser.id));
 
       return updatedUser;
     });
@@ -357,7 +357,7 @@ const customerLogin = async (payload: TLoginPayloadType) => {
   }
 
   // ?? Check  is OTP already verified:
-  if (!user.is_otp_verified) {
+  if (!user.isOtpVerified) {
     throw new BadRequest(
       "Your account is not verified yet. Please verify with signup OTP.",
     );
@@ -379,7 +379,7 @@ const customerLogin = async (payload: TLoginPayloadType) => {
   }
 
   // ?? Verify is password matched:
-  const isPasswordMatched = await comparePassword(password, user.password_hash);
+  const isPasswordMatched = await comparePassword(password, user.passwordHash);
   if (!isPasswordMatched) {
     throw new BadRequest("Credential not matched.");
   }
@@ -390,7 +390,8 @@ const customerLogin = async (payload: TLoginPayloadType) => {
     name: user?.name,
     email: user?.email,
     phone: user?.phone,
-    profile_image: user?.profile_image!,
+    profileImage: user?.profileImage!,
+    profile_image: user?.profileImage!,
     status: user?.status,
     role: user?.role,
   };
@@ -415,11 +416,11 @@ const customerLogin = async (payload: TLoginPayloadType) => {
     name: user?.name,
     email: user?.email,
     phone: user?.phone,
-    profile_image: user?.profile_image!,
+    profileImage: user?.profileImage!,
     status: user?.status,
     role: user?.role,
-    is_otp_verified: user.is_otp_verified,
-    is_two_factor_enabled: user.is_two_factor_enabled,
+    isOtpVerified: user.isOtpVerified,
+    isTwoFactorEnabled: user.isTwoFactorEnabled,
   };
 };
 
@@ -441,7 +442,7 @@ const forgotPassword = async (payload: TForgotPasswordPayloadType) => {
   }
 
   // ?? Check  is OTP already verified:
-  if (!user.is_otp_verified) {
+  if (!user.isOtpVerified) {
     throw new BadRequest(
       "Your account is not verified yet. Please verify with signup OTP.",
     );
@@ -472,12 +473,12 @@ const forgotPassword = async (payload: TForgotPasswordPayloadType) => {
   //  ?? Has any existing OTP?:
   const otp = await db.query.otps.findFirst({
     where: {
-      user_id: user.id,
+      userId: user.id,
     },
   });
 
   if (otp) {
-    checkResendCoolDown(otp.updated_at);
+    checkResendCoolDown(otp.updatedAt);
   }
 
   // ?? Generate a new OTP:
@@ -496,7 +497,7 @@ const forgotPassword = async (payload: TForgotPasswordPayloadType) => {
   );
 
   return {
-    resendAvailableAt: moment(newOTP.updated_at)
+    resendAvailableAt: moment(newOTP.updatedAt)
       .add(configs.otpSettings.resendWindowInSeconds, "seconds")
       ?.toDate(),
   };
@@ -520,7 +521,7 @@ const verifyResetPasswordOTP = async (payload: TVerifySignupOTPPayloadType) => {
   }
 
   // ?? Check  is OTP already verified:
-  if (!user.is_otp_verified) {
+  if (!user.isOtpVerified) {
     throw new BadRequest(
       "Your account is not verified yet. Please verify with signup OTP.",
     );
@@ -551,7 +552,7 @@ const verifyResetPasswordOTP = async (payload: TVerifySignupOTPPayloadType) => {
   //  ?? Has any existing OTP?:
   const existingOTP = await db.query.otps.findFirst({
     where: {
-      user_id: user?.id,
+      userId: user?.id,
       type: "reset-password",
     },
   });
@@ -560,12 +561,12 @@ const verifyResetPasswordOTP = async (payload: TVerifySignupOTPPayloadType) => {
     throw new BadRequest("Invalid OTP.");
   }
 
-  if (existingOTP.expires_at < moment().toDate()) {
+  if (existingOTP.expiresAt < moment().toDate()) {
     throw new BadRequest("OTP has been expired.");
   }
 
   // ?? Check is OTP matched:
-  const isOtpMatched = await comparePassword(otp, existingOTP?.otp_hash);
+  const isOtpMatched = await comparePassword(otp, existingOTP?.otpHash);
   if (!isOtpMatched) {
     throw new BadRequest("Invalid OTP.");
   }
@@ -576,14 +577,15 @@ const verifyResetPasswordOTP = async (payload: TVerifySignupOTPPayloadType) => {
     name: user?.name,
     email: user?.email,
     phone: user?.phone,
-    profile_image: user?.profile_image!,
+    profileImage: user?.profileImage!,
+    profile_image: user?.profileImage!,
     status: user?.status,
     role: user?.role,
   };
 
   await db
     .delete(otps)
-    .where(and(eq(otps.user_id, user.id), eq(otps.type, "reset-password")));
+    .where(and(eq(otps.userId, user.id), eq(otps.type, "reset-password")));
 
   // ?? Generate Reset password Token:
   const token = createToken(
@@ -622,7 +624,7 @@ const resetPassword = async (payload: TResetPasswordPayloadType) => {
   }
 
   // ?? Check  is OTP already verified:
-  if (!user.is_otp_verified) {
+  if (!user.isOtpVerified) {
     throw new BadRequest(
       "Your account is not verified yet. Please verify with signup OTP.",
     );
@@ -653,7 +655,7 @@ const resetPassword = async (payload: TResetPasswordPayloadType) => {
   // ?? Is jwt issued before password changed ?:
   if (
     isJwtIssuedBeforePasswordChanged(
-      user.password_changed_at!,
+      user.passwordChangedAt!,
       decoded.iat as number,
     )
   ) {
@@ -669,8 +671,8 @@ const resetPassword = async (payload: TResetPasswordPayloadType) => {
   await db
     .update(users)
     .set({
-      password_hash: hashedPassword,
-      password_changed_at: new Date(),
+      passwordHash: hashedPassword,
+      passwordChangedAt: new Date(),
     })
     .where(eq(users.id, user.id));
 
@@ -690,7 +692,7 @@ const changePassword = async (
   // ?? Compare both password:
   const isPasswordMatched = await comparePassword(
     oldPassword,
-    user.password_hash,
+    user.passwordHash,
   );
   if (!isPasswordMatched) {
     throw new BadRequest("Credential not matched.");
@@ -706,8 +708,8 @@ const changePassword = async (
   await db
     .update(users)
     .set({
-      password_hash: hashedPassword,
-      password_changed_at: new Date(),
+      passwordHash: hashedPassword,
+      passwordChangedAt: new Date(),
     })
     .where(eq(users.id, user.id));
 
@@ -717,7 +719,8 @@ const changePassword = async (
     name: user?.name,
     email: user?.email,
     phone: user?.phone,
-    profile_image: user?.profile_image!,
+    profileImage: user?.profileImage!,
+    profile_image: user?.profileImage!,
     status: user?.status,
     role: user?.role,
   };
@@ -762,7 +765,7 @@ const refreshToken = async (token: string) => {
   }
 
   //  ?? Otp verification :
-  if (!user.is_otp_verified) {
+  if (!user.isOtpVerified) {
     throw new UnauthorizedError(
       "Your account is not verified yet. Please verify your account.",
     );
@@ -793,7 +796,7 @@ const refreshToken = async (token: string) => {
   // ?? Is Refresh token
   if (
     isJwtIssuedBeforePasswordChanged(
-      user.password_changed_at,
+      user.passwordChangedAt,
       decoded.iat as number,
     )
   ) {
@@ -806,7 +809,8 @@ const refreshToken = async (token: string) => {
     name: user?.name,
     email: user?.email,
     phone: user.phone,
-    profile_image: user?.profile_image!,
+    profileImage: user?.profileImage!,
+    profile_image: user?.profileImage!,
     status: user?.status,
     role: user?.role,
   };
@@ -830,6 +834,58 @@ const refreshToken = async (token: string) => {
   };
 };
 
+const changeProfilePicture = async (
+  user: TGetUser,
+  profile_image_file: TMulterFile,
+) => {
+  if (!profile_image_file) {
+    throw new BadRequest("Profile image file is  required.");
+  }
+
+  let profileImageUrl: string | null = null;
+  let oldImageUrl: string = user.profileImage as string;
+
+  if (profile_image_file) {
+    const uploadedFile = await uploadFileIntoCloudinary(
+      profile_image_file,
+      File_FOLDER_NAME.PROFILE_IMAGES,
+    );
+
+    profileImageUrl = uploadedFile?.secure_url as string;
+  }
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const updatedUser = await tx
+        .update(users)
+        .set({
+          profileImage: profileImageUrl,
+        })
+        .where(eq(users.id, user.id))
+        .returning({
+          id: users.id,
+          name: users.name,
+          email: users.email,
+          phone: users.phone,
+          profileImage: users.profileImage,
+          role: users.role,
+          status: users.status,
+        });
+
+      return updatedUser;
+    });
+
+    if (result && oldImageUrl) {
+      deleteFileByUrl(oldImageUrl).catch((err) => console.log(err));
+    }
+  } catch (error) {
+    if (profileImageUrl) {
+      deleteFileByUrl(profileImageUrl).catch((err) => console.log(err));
+    }
+    throw error;
+  }
+};
+
 export const authServices = {
   createUser,
   resendSignupOTP,
@@ -840,4 +896,5 @@ export const authServices = {
   resetPassword,
   changePassword,
   refreshToken,
+  changeProfilePicture,
 };
