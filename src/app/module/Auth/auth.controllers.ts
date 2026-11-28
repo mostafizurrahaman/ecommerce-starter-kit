@@ -124,9 +124,9 @@ const refreshToken = catchAsync(async (req, res) => {
 
 const changeProfilePicture = catchAsync(async (req, res) => {
   const user = await getUserFromRequest(req);
-  const profile_image = req.file as TMulterFile;
+  const profileImage = req.file as TMulterFile;
 
-  const result = await authServices.changeProfilePicture(user, profile_image);
+  const result = await authServices.changeProfilePicture(user, profileImage);
 
   sendResponse(res, {
     status_code: httpStatus.OK,
@@ -150,4 +150,5 @@ export const authControllers = {
   resetPassword,
   changePassword,
   refreshToken,
+  changeProfilePicture,
 };

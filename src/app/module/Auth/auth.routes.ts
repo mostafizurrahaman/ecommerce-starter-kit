@@ -66,4 +66,14 @@ router.post(
   authControllers.refreshToken,
 );
 
+router.post(
+  "/change-profile",
+  multerFactory({
+    category: "image",
+    maxSizeInMB: 5,
+  }).single("profileImage"),
+  auth(),
+  authControllers.changeProfilePicture,
+);
+
 export const authRoutes = router;

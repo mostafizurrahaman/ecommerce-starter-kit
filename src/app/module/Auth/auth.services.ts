@@ -836,18 +836,18 @@ const refreshToken = async (token: string) => {
 
 const changeProfilePicture = async (
   user: TGetUser,
-  profile_image_file: TMulterFile,
+  profileImage: TMulterFile,
 ) => {
-  if (!profile_image_file) {
-    throw new BadRequest("Profile image file is  required.");
+  if (!profileImage) {
+    throw new BadRequest("Profile image file is required.");
   }
 
   let profileImageUrl: string | null = null;
   let oldImageUrl: string = user.profileImage as string;
 
-  if (profile_image_file) {
+  if (profileImage) {
     const uploadedFile = await uploadFileIntoCloudinary(
-      profile_image_file,
+      profileImage,
       File_FOLDER_NAME.PROFILE_IMAGES,
     );
 
@@ -878,6 +878,8 @@ const changeProfilePicture = async (
     if (result && oldImageUrl) {
       deleteFileByUrl(oldImageUrl).catch((err) => console.log(err));
     }
+
+    return result;
   } catch (error) {
     if (profileImageUrl) {
       deleteFileByUrl(profileImageUrl).catch((err) => console.log(err));
