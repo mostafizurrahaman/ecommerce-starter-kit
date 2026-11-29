@@ -28,4 +28,24 @@ router.post(
   CategoryController.createCategory,
 );
 
+router.patch(
+  "/:id",
+  multerFactory({
+    category: "image",
+    maxSizeInMB: 5,
+  }).fields([
+    {
+      name: "categoryImage",
+      maxCount: 1,
+    },
+    {
+      name: "ogImage",
+      maxCount: 1,
+    },
+  ]),
+  auth("super_admin", "admin", "moderator"),
+  validateRequest(CategoryValidations.createCategory),
+  CategoryController.updateCategoryById,
+);
+
 export const categoryRoutes = router;
