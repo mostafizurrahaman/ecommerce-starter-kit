@@ -196,3 +196,8 @@ export const multipleMongooseId = (fieldName = "Field") => {
       return objIds;
     });
 };
+
+export const preprocessNullString = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((val) => (val === "null" ? null : val), schema) as z.ZodType<
+    z.output<T>
+  >;

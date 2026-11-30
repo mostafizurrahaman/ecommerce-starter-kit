@@ -12,11 +12,13 @@ interface IDescendent {
   relativeLevel: number;
 }
 class CategoryUtils {
-  constructor(private readonly db: TDb) {
-    this.db = db;
-  }
+  constructor(private readonly db: TDb) {}
 
-  async checkIsDuplicateCategorySlug(slug: string, id?: string) {
+  checkIsDuplicateCategorySlug = async (slug: string, id?: string) => {
+    console.log({
+      slug,
+      id,
+    });
     const isDuplicate = await this.db.query.categories.findFirst({
       where: {
         slug,
@@ -24,20 +26,21 @@ class CategoryUtils {
       },
     });
 
+    console.log(isDuplicate);
+
     if (isDuplicate) {
       throw new ConflictError("Duplicate slug not allowed.");
     }
-  }
+  };
 
-  async getCategoryDescendants(categoryId: string) {
+  getCategoryDescendants = async (categoryId: string) => {
     const descendants: IDescendent[] = [];
     const visited = new Set<string>([categoryId]);
 
     let currentParentIds: string[] = [categoryId];
+    let level = 1;
 
-    let level: number = 1;
-
-    while (currentParentIds?.length > 0) {
+    while (currentParentIds.length > 0) {
       const children = await this.db
         .select({
           id: categories.id,
@@ -50,10 +53,10 @@ class CategoryUtils {
         .where(inArray(categories.parentId, currentParentIds));
 
       const nextLevelIds: string[] = [];
+
       for (const child of children) {
         if (visited.has(child.id)) continue;
 
-        // add to visited:
         visited.add(child.id);
 
         descendants.push({
@@ -65,12 +68,11 @@ class CategoryUtils {
       }
 
       currentParentIds = nextLevelIds;
-
-      level += 1;
+      level++;
     }
 
     return descendants;
-  }
+  };
 }
 
 export const { getCategoryDescendants, checkIsDuplicateCategorySlug } =

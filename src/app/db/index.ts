@@ -11,6 +11,4 @@ export const db = drizzle({
   relations,
 });
 
-
-export type TDb = typeof db
-
+export type TDb = typeof db;

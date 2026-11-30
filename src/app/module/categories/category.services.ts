@@ -2,8 +2,6 @@ import {
   categories,
   type TCategoryGetPayloadType,
   type TCategoryInsertPayloadType,
-  type TGetUser,
-  type TInsertUser,
 } from "@/app/db/schemas";
 import type {
   TCreateCategoryPayload,
@@ -11,9 +9,8 @@ import type {
 } from "./category.validations";
 import type { ICategoryFiles } from "@/app/interfaces/file.types";
 import { db } from "@/app/db";
-import { BadRequest, ConflictError, NotFoundError } from "@/app/errors";
+import { BadRequest, NotFoundError } from "@/app/errors";
 import { getArticle } from "@/app/utils/get-article";
-import { generateSlug } from "@/app/utils";
 
 import uploadFileIntoCloudinary from "@/app/utils/cloudinary/upload-file";
 import { File_FOLDER_NAME } from "@/app/constants/folder_name";
@@ -25,6 +22,7 @@ import {
 import { removeUndefined } from "@/app/utils/remove-undefined";
 import { eq } from "drizzle-orm";
 
+// Create category:
 const createCategory = async (
   payload: TCreateCategoryPayload,
   files: ICategoryFiles,
@@ -133,6 +131,8 @@ const createCategory = async (
     throw error;
   }
 };
+
+// Update category by ID:
 const updateCategoryByID = async (
   categoryId: string,
   payload: TUpdateCategoryPayload,
@@ -244,6 +244,12 @@ const updateCategoryByID = async (
   const categoryImageFile = files?.categoryImage?.[0] || null;
   const ogImageFile = files?.ogImage?.[0] || null;
 
+  console.log({
+    isParentChanged,
+    newDepth,
+    descendants,
+  });
+
   try {
     if (categoryImageFile) {
       const uploadedFile = await uploadFileIntoCloudinary(
@@ -328,7 +334,66 @@ const updateCategoryByID = async (
   }
 };
 
+// Get Category By ID:
+const getCategoryByID = async (id: string) => {
+  const category = await db.query.categories.findFirst({
+    where: {
+      id,
+    },
+    columns: {
+      id: true,
+      title: true,
+      description: true,
+      slug: true,
+      status: true,
+      depth: true,
+      parentId: true,
+      displayOrder: true,
+      imageAltText: true,
+      imageUrl: true,
+      metaTitle: true,
+      metaDescription: true,
+      ogImageUrl: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+    with: {
+      parent: {
+        columns: {
+          id: true,
+          title: true,
+          description: true,
+          slug: true,
+          status: true,
+          depth: true,
+        },
+      },
+      children: {
+        columns: {
+          id: true,
+          title: true,
+          description: true,
+          slug: true,
+          status: true,
+          depth: true,
+          displayOrder: true,
+        },
+        where: {
+          status: "active",
+        },
+      },
+    },
+  });
+
+  if (!category) {
+    throw new NotFoundError("Category not found.");
+  }
+
+  return category;
+};
+
 export const CategoryServices = {
   createCategory,
   updateCategoryByID,
+  getCategoryByID,
 };

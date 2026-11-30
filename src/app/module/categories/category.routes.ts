@@ -44,8 +44,15 @@ router.patch(
     },
   ]),
   auth("super_admin", "admin", "moderator"),
-  validateRequest(CategoryValidations.createCategory),
+  validateRequest(CategoryValidations.updatedCategoryByID),
   CategoryController.updateCategoryById,
+);
+
+router.get(
+  "/:id",
+  auth("super_admin", "admin", "moderator", "user"),
+  validateRequest(CategoryValidations.getCategoryByID),
+  CategoryController.getCategoryByID,
 );
 
 export const categoryRoutes = router;
