@@ -5,7 +5,10 @@ import {
   type TGetUser,
   type TInsertUser,
 } from "@/app/db/schemas";
-import type { TCreateCategoryPayload } from "./category.validations";
+import type {
+  TCreateCategoryPayload,
+  TUpdateCategoryPayload,
+} from "./category.validations";
 import type { ICategoryFiles } from "@/app/interfaces/file.types";
 import { db } from "@/app/db";
 import { BadRequest, ConflictError, NotFoundError } from "@/app/errors";
@@ -20,6 +23,7 @@ import {
   getCategoryDescendants,
 } from "./category.utils";
 import { removeUndefined } from "@/app/utils/remove-undefined";
+import { eq } from "drizzle-orm";
 
 const createCategory = async (
   payload: TCreateCategoryPayload,
@@ -131,7 +135,7 @@ const createCategory = async (
 };
 const updateCategoryByID = async (
   categoryId: string,
-  payload: TCreateCategoryPayload,
+  payload: TUpdateCategoryPayload,
   files: ICategoryFiles,
 ) => {
   const { parentId, slug, ...restPayload } = payload;
@@ -140,16 +144,6 @@ const updateCategoryByID = async (
   const existingCategory = await db.query.categories.findFirst({
     where: {
       id: categoryId,
-    },
-    with: {
-      children: {
-        columns: {
-          parentId: true,
-          id: true,
-          title: true,
-          slug: true,
-        },
-      },
     },
   });
 
@@ -164,7 +158,8 @@ const updateCategoryByID = async (
   // Check the slug unique:
   let newSlug = existingCategory.slug;
   if (slug !== undefined) {
-    await checkIsDuplicateCategorySlug(slug);
+    await checkIsDuplicateCategorySlug(slug, existingCategory.id);
+    newSlug = slug;
   }
 
   // Check is
@@ -202,6 +197,7 @@ const updateCategoryByID = async (
 
   // New Depth define:
   const newDepth = parentCategory ? parentCategory?.depth + 1 : 1;
+  const isDepthChange = newDepth !== existingCategory.depth;
   if (newDepth > 3) {
     throw new BadRequest(
       "Category nesting cannot exceed 3 levels including its subcategories.",
@@ -238,6 +234,98 @@ const updateCategoryByID = async (
   // Filter given field:
   const updatedPayload = removeUndefined(restPayload);
   console.log("updatedPayload", updatedPayload);
+
+  // newFiles:
+  const newUrls: string[] = [];
+  const oldUrls: string[] = [];
+  let imageUrl = existingCategory?.imageUrl || null;
+  let ogImageUrl = existingCategory?.ogImageUrl || null;
+  // Files:
+  const categoryImageFile = files?.categoryImage?.[0] || null;
+  const ogImageFile = files?.ogImage?.[0] || null;
+
+  try {
+    if (categoryImageFile) {
+      const uploadedFile = await uploadFileIntoCloudinary(
+        categoryImageFile,
+        File_FOLDER_NAME.CATEGORY_IMAGES,
+      );
+
+      if (uploadedFile?.secure_url) {
+        if (existingCategory.imageUrl) oldUrls.push(existingCategory.imageUrl);
+        newUrls.push(uploadedFile.secure_url);
+        imageUrl = uploadedFile.secure_url;
+      }
+    }
+
+    if (ogImageFile) {
+      const uploadedFile = await uploadFileIntoCloudinary(
+        ogImageFile,
+        File_FOLDER_NAME.CATEGORY_IMAGES,
+      );
+
+      if (uploadedFile?.secure_url) {
+        if (existingCategory.ogImageUrl)
+          oldUrls.push(existingCategory.ogImageUrl);
+        newUrls.push(uploadedFile.secure_url);
+        ogImageUrl = uploadedFile.secure_url;
+      }
+    }
+
+    // Do the final operation:
+    const result = await db.transaction(async (tx) => {
+      // Update category:
+      const [updatedCategory] = await tx
+        .update(categories)
+        .set({
+          ...updatedPayload,
+          parentId: nextParentId,
+          slug: newSlug,
+          depth: newDepth,
+          imageUrl: imageUrl,
+          ogImageUrl: ogImageUrl,
+          updatedAt: new Date(),
+        })
+        .where(eq(categories.id, existingCategory.id))
+        .returning();
+
+      // Update Descendent Categories depth If parent depth changed:
+
+      if (
+        isDepthChange &&
+        Array.isArray(descendants) &&
+        descendants.length > 0
+      ) {
+        for (const child of descendants) {
+          await tx
+            .update(categories)
+            .set({
+              depth: newDepth + child.relativeLevel,
+              updatedAt: new Date(),
+            })
+            .where(eq(categories.id, child.id));
+        }
+      }
+
+      return updatedCategory;
+    });
+
+    if (oldUrls.length > 0) {
+      deleteFilesByUrls(oldUrls).catch((err) => {
+        console.error("Failed to cleanup old images:", err);
+      });
+    }
+
+    return result;
+  } catch (error) {
+    if (newUrls.length > 0) {
+      deleteFilesByUrls(newUrls).catch((err) => {
+        console.error("Failed to cleanup uploaded images:", err);
+      });
+    }
+
+    throw error;
+  }
 };
 
 export const CategoryServices = {

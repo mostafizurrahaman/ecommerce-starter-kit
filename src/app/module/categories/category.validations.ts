@@ -69,4 +69,7 @@ export const CategoryValidations = {
 
 export type TCreateCategoryPayload = z.infer<typeof createCategory.shape.body>;
 
+export type TUpdateCategoryPayload = z.infer<
+  typeof updatedCategoryByID.shape.body
+>;
 //

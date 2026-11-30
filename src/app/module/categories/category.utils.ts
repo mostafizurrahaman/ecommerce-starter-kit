@@ -2,7 +2,6 @@ import { db, type TDb } from "@/app/db";
 import { categories } from "@/app/db/schemas";
 import { BadRequest, ConflictError } from "@/app/errors";
 import { inArray } from "drizzle-orm";
-import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 interface IDescendent {
   id: string;
@@ -17,10 +16,11 @@ class CategoryUtils {
     this.db = db;
   }
 
-  async checkIsDuplicateCategorySlug(slug: string) {
+  async checkIsDuplicateCategorySlug(slug: string, id?: string) {
     const isDuplicate = await this.db.query.categories.findFirst({
       where: {
         slug,
+        ...(id ? { id: { ne: id } } : {}),
       },
     });
 
@@ -71,7 +71,6 @@ class CategoryUtils {
 
     return descendants;
   }
-
 }
 
 export const { getCategoryDescendants, checkIsDuplicateCategorySlug } =
