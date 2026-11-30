@@ -10,3 +10,7 @@ export const db = drizzle({
   client: pool,
   relations,
 });
+
+
+export type TDb = typeof db
+

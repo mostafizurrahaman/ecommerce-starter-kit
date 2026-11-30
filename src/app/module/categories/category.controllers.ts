@@ -1,5 +1,5 @@
 import type { ICategoryFiles } from "@/app/interfaces/file.types";
-import { catchAsync, getUserFromRequest, sendResponse } from "@/app/utils";
+import { catchAsync,  sendResponse } from "@/app/utils";
 import { CategoryServices } from "./category.services";
 import httpStatus from "@/app/constants/http-status";
 

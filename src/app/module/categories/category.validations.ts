@@ -4,11 +4,18 @@ import z from "zod";
 
 const createCategory = z.object({
   body: z.object({
-    parentId: requiredString("Parent category ID")
-      .uuid("Invalid parent category ID")
-      .nullable()
-      .optional(),
+    parentId: z.preprocess(
+      (val) => (val === "null" || val === "" ? null : val),
+      requiredUUID("Parent category ID").nullable().optional(),
+    ),
     title: requiredString("Title"),
+    slug: requiredString("slug")
+      .min(3, {
+        error: "Slug min length must be 3.",
+      })
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+        error: "Invalid slug",
+      }),
     description: optionalString("Description").nullable(),
     imageAltText: optionalString("Image alt text"),
     displayOrder: requiredNumber("Display order")
@@ -28,8 +35,19 @@ const updatedCategoryByID = z.object({
     id: requiredUUID("Category ID"),
   }),
   body: z.object({
-    parentId: requiredUUID("Parent category ID").nullable().optional(),
+    parentId: z.preprocess(
+      (val) => (val === "null" || val === "" ? null : val),
+      requiredUUID("Parent category ID").nullable().optional(),
+    ),
     title: optionalString("Title"),
+    slug: requiredString("slug")
+      .min(3, {
+        error: "Slug min length must be 3.",
+      })
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+        error: "Invalid slug",
+      })
+      .optional(),
     description: optionalString("Description").nullable(),
     imageAltText: optionalString("Image alt text").nullable(),
     displayOrder: requiredNumber("Display order")
@@ -51,5 +69,4 @@ export const CategoryValidations = {
 
 export type TCreateCategoryPayload = z.infer<typeof createCategory.shape.body>;
 
-
-// 
+//

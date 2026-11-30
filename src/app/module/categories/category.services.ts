@@ -1,5 +1,6 @@
 import {
   categories,
+  type TCategoryGetPayloadType,
   type TCategoryInsertPayloadType,
   type TGetUser,
   type TInsertUser,
@@ -7,13 +8,18 @@ import {
 import type { TCreateCategoryPayload } from "./category.validations";
 import type { ICategoryFiles } from "@/app/interfaces/file.types";
 import { db } from "@/app/db";
-import { BadRequest, ConflictError } from "@/app/errors";
+import { BadRequest, ConflictError, NotFoundError } from "@/app/errors";
 import { getArticle } from "@/app/utils/get-article";
 import { generateSlug } from "@/app/utils";
 
 import uploadFileIntoCloudinary from "@/app/utils/cloudinary/upload-file";
 import { File_FOLDER_NAME } from "@/app/constants/folder_name";
 import { deleteFilesByUrls } from "@/app/utils/cloudinary/delete-files";
+import {
+  checkIsDuplicateCategorySlug,
+  getCategoryDescendants,
+} from "./category.utils";
+import { removeUndefined } from "@/app/utils/remove-undefined";
 
 const createCategory = async (
   payload: TCreateCategoryPayload,
@@ -22,6 +28,7 @@ const createCategory = async (
   const {
     parentId,
     title,
+    slug,
     description,
     displayOrder,
     imageAltText,
@@ -49,21 +56,7 @@ const createCategory = async (
     }
   }
 
-  // 2. Generate slug and check duplicate:
-  let slug = generateSlug(title);
-  if (parentCategory) {
-    slug = generateSlug(`${parentCategory?.slug}-${title}`);
-  }
-
-  const duplicateSlug = await db.query.categories.findFirst({
-    where: {
-      slug,
-    },
-  });
-
-  if (duplicateSlug) {
-    throw new ConflictError("A category with this slug already exists.");
-  }
+  await checkIsDuplicateCategorySlug(slug);
 
   let depth = 1;
   if (parentCategory) depth = (parentCategory.depth || 0) + 1;
@@ -141,124 +134,113 @@ const updateCategoryByID = async (
   payload: TCreateCategoryPayload,
   files: ICategoryFiles,
 ) => {
-  const {
-    parentId,
-    title,
-    description,
-    displayOrder,
-    imageAltText,
-    metaTitle,
-    metaDescription,
-  } = payload;
+  const { parentId, slug, ...restPayload } = payload;
 
-  // 1. Check is parent category exists ?:
-  let parentCategory = null;
-  if (parentId) {
-    parentCategory = await db.query.categories.findFirst({
-      where: {
-        id: parentId,
-      },
-    });
-
-    if (!parentCategory) {
-      throw new BadRequest("Parent category not found.");
-    }
-
-    if (parentCategory.status !== "active") {
-      throw new BadRequest(
-        `You can not add another category as child under ${getArticle(parentCategory.status)} ${parentCategory.status} category.`,
-      );
-    }
-  }
-
-  // 2. Generate slug and check duplicate:
-  let slug = generateSlug(title);
-  if (parentCategory) {
-    slug = generateSlug(`${parentCategory?.slug}-${title}`);
-  }
-
-  const duplicateSlug = await db.query.categories.findFirst({
+  // Is Current Category Changed ?:
+  const existingCategory = await db.query.categories.findFirst({
     where: {
-      slug,
+      id: categoryId,
+    },
+    with: {
+      children: {
+        columns: {
+          parentId: true,
+          id: true,
+          title: true,
+          slug: true,
+        },
+      },
     },
   });
 
-  if (duplicateSlug) {
-    throw new ConflictError("A category with this slug already exists.");
+  if (!existingCategory) {
+    throw new NotFoundError("Category not found.");
   }
 
-  let depth = 1;
-  if (parentCategory) depth = (parentCategory.depth || 0) + 1;
-
-  if (depth > 3) {
-    throw new BadRequest("Category nesting cannot exceed 3 levels.");
+  if (existingCategory.status === "archived") {
+    throw new BadRequest("You can not updated an archived category.");
   }
 
-  let newUrls = [];
-  let categoryImageUrl: string | null = null;
-  let ogImageUrl: string | null = null;
-  const categoryImageFile = files?.categoryImage?.[0];
-  const ogImageFile = files?.ogImage?.[0];
+  // Check the slug unique:
+  let newSlug = existingCategory.slug;
+  if (slug !== undefined) {
+    await checkIsDuplicateCategorySlug(slug);
+  }
 
-  try {
-    // category file:
-    if (categoryImageFile) {
-      const uploadedImage = await uploadFileIntoCloudinary(
-        categoryImageFile,
-        File_FOLDER_NAME.CATEGORY_IMAGES,
-      );
+  // Check is
+  const isParentChanged =
+    parentId !== undefined && parentId !== existingCategory.parentId;
+  const nextParentId =
+    parentId !== undefined ? parentId : existingCategory.parentId;
 
-      if (uploadedImage) {
-        newUrls.push(uploadedImage.secure_url);
-        categoryImageUrl = uploadedImage.secure_url;
+  let parentCategory: TCategoryGetPayloadType | null = null;
+
+  if (nextParentId) {
+    // check is same category:
+    if (nextParentId === existingCategory.id) {
+      throw new BadRequest("A category can not be it's parent.");
+    }
+
+    parentCategory = (await db.query.categories.findFirst({
+      where: {
+        id: nextParentId,
+      },
+    })) as TCategoryGetPayloadType;
+
+    if (isParentChanged) {
+      if (!parentCategory) {
+        throw new NotFoundError("Parent category not found.");
+      }
+
+      if (parentCategory.status !== "active") {
+        throw new BadRequest(
+          `You cannot move a category under ${getArticle(parentCategory.status)} ${parentCategory.status} category.`,
+        );
       }
     }
-
-    // og image file:
-    if (ogImageFile) {
-      const uploadedImage = await uploadFileIntoCloudinary(
-        ogImageFile,
-        File_FOLDER_NAME.CATEGORY_IMAGES,
-      );
-
-      if (uploadedImage) {
-        newUrls.push(uploadedImage.secure_url);
-        ogImageUrl = uploadedImage.secure_url;
-      }
-    }
-
-    const categoryPayload: TCategoryInsertPayloadType = {
-      parentId: parentCategory?.id ?? null,
-      title,
-      slug,
-      description,
-      imageUrl: categoryImageUrl,
-      imageAltText,
-      depth,
-      displayOrder,
-      metaTitle,
-      metaDescription,
-      ogImageUrl: ogImageUrl,
-      status: "active",
-    };
-
-    const [newCategory] = await db
-      .insert(categories)
-      .values(categoryPayload)
-      .returning();
-
-    return newCategory;
-  } catch (error) {
-    if (newUrls.length > 0) {
-      await deleteFilesByUrls(newUrls).catch((err) => {
-        console.error("Failed to cleanup uploaded images:", err);
-      });
-    }
-
-    throw error;
   }
+
+  // New Depth define:
+  const newDepth = parentCategory ? parentCategory?.depth + 1 : 1;
+  if (newDepth > 3) {
+    throw new BadRequest(
+      "Category nesting cannot exceed 3 levels including its subcategories.",
+    );
+  }
+
+  // Descendants :
+  const descendants = await getCategoryDescendants(categoryId);
+
+  if (isParentChanged && nextParentId) {
+    const isMovingUnderDescendant = descendants.some(
+      (desc) => desc.id === nextParentId,
+    );
+
+    if (isMovingUnderDescendant) {
+      throw new BadRequest("Cannot move a category under its own subcategory.");
+    }
+  }
+
+  // Child er depth:
+  const maxDescendantOffset =
+    descendants?.length > 0
+      ? Math.max(...descendants.map((desc) => desc.relativeLevel))
+      : 0;
+
+  if (maxDescendantOffset + newDepth > 3) {
+    if (newDepth + maxDescendantOffset > 3) {
+      throw new BadRequest(
+        "Category nesting cannot exceed 3 levels including its subcategories.",
+      );
+    }
+  }
+
+  // Filter given field:
+  const updatedPayload = removeUndefined(restPayload);
+  console.log("updatedPayload", updatedPayload);
 };
 
 export const CategoryServices = {
   createCategory,
+  updateCategoryByID,
 };
