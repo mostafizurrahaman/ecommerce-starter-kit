@@ -62,7 +62,7 @@ export class DrizzleQueryBuilder<TTable extends PgTable> {
     ) {
       const uniqueCols = new Set(searchableColumns);
       const searchConditions: SQL[] = [...uniqueCols]?.map((col) =>
-        ilike(col, `%${searchTerm?.trim()}`),
+        ilike(col, `%${searchTerm?.trim()}%`),
       );
 
       this.conditions.push(or(...searchConditions)!);
@@ -103,10 +103,10 @@ export class DrizzleQueryBuilder<TTable extends PgTable> {
           this.conditions.push(gte(column, value));
           break;
         case "lt":
-          this.conditions.push(gte(column, value));
+          this.conditions.push(lt(column, value));
           break;
         case "lte":
-          this.conditions.push(lt(column, value));
+          this.conditions.push(lte(column, value));
           break;
         case "in":
         case "nin":
@@ -127,9 +127,8 @@ export class DrizzleQueryBuilder<TTable extends PgTable> {
           }
           break;
       }
-
-      return this;
     }
+    return this;
   }
 
   // Add conditions:
@@ -165,20 +164,26 @@ export class DrizzleQueryBuilder<TTable extends PgTable> {
     const limit = Number(this.query.limit) || defaultLimit;
 
     this.pageNumber = Math.max(1, page);
-    this.pageNumber = Math.min(Math.max(1, limit), maxLimit);
+    this.limitNumber = Math.min(Math.max(1, limit), maxLimit);
 
     return this;
   }
 
   // Build:
-  build() {
+  build(): {
+    where: SQL | undefined;
+    orderBy: SQL[];
+    limit: number;
+    offset: number;
+    page: number;
+  } {
     const where = this.conditions.length ? and(...this.conditions) : undefined;
     const offset = (this.pageNumber - 1) * this.limitNumber;
     return {
-      where,
+      where: where,
       orderBy: this.orderByClauses,
       limit: this.limitNumber,
-      offset,
+      offset: offset ?? 0,
       page: this.pageNumber,
     };
   }

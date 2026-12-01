@@ -120,7 +120,6 @@ export const getAllCategories = z.object({
       categoryDefaultSortableField,
       10,
     ),
-
     // Filterable fields:
     parentId: requiredUUID("Parent ID").optional(),
     depth: positiveNumber("Depth").optional(),

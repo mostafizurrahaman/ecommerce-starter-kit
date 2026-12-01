@@ -1,7 +1,7 @@
 // Category Schema:
 export const categorySortableFields = [
   "displayOrder",
-  "title",
+  "status",
   "updatedAt",
   "createdAt",
   "isFeatured",

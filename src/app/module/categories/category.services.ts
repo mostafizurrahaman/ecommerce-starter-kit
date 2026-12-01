@@ -22,6 +22,8 @@ import {
 } from "./category.utils";
 import { removeUndefined } from "@/app/utils/remove-undefined";
 import { count, eq, ilike, or, SQL } from "drizzle-orm";
+import { DrizzleQueryBuilder } from "@/app/utils/drizzle-builder";
+import { alias } from "drizzle-orm/pg-core";
 
 // Create category:
 const createCategory = async (
@@ -457,35 +459,87 @@ const getCategoryBySlug = async (slug: string) => {
 
 // Get all categories:
 const getAllCategories = async (query: TGetAllCategoryQueryType) => {
-  const {
-    page,
-    limit,
-    searchTerm,
-    sortBy,
-    sortOrder,
-    depth,
-    isFeatured,
-    isShowNav,
-    parentId,
-    status,
-  } = query;
-  const conditions: SQL[] = [];
+  const qb = new DrizzleQueryBuilder(categories, query)
+    .search([
+      categories.title,
+      categories.description,
+      categories.slug,
+      categories.status,
+    ])
+    .filter({
+      status: categories.status,
+      parentId: categories.parentId,
+      isFeatured: categories.isFeatured,
+      isShowNav: categories.isShowNav,
+      depth: categories.depth,
+    })
+    ?.sort(
+      {
+        displayOrder: categories.displayOrder,
+        depth: categories.depth,
+        status: categories.status,
+        isFeatured: categories.isFeatured,
+        isShowNav: categories.isShowNav,
+        createdAt: categories.createdAt,
+        updatedAt: categories.updatedAt,
+      },
+      categories.createdAt,
+    )
+    .paginate(10, 100);
 
-  // searching:
-  if (searchTerm) {
-    conditions.push(or());
-  }
+  const { where, orderBy, limit, offset } = qb?.build();
 
-  const result = await Promise.all([
-    db.select().from(categories),
+  const parentCategory = alias(categories, "parent_category");
+  const childCategory = alias(categories, "child_category");
+
+  const [rows, countResult] = await Promise.all([
+    db
+      .select({
+        id: categories.id,
+        parentId: categories.parentId,
+        parentTitle: parentCategory.title,
+        title: categories.title,
+        slug: categories.slug,
+        status: categories.status,
+        depth: categories.depth,
+        childrenCount: count(childCategory.id),
+        displayOrder: categories.displayOrder,
+        isFeatured: categories.isFeatured,
+        isShowNav: categories.isShowNav,
+        createdAt: categories.createdAt,
+      })
+      .from(categories)
+      .leftJoin(parentCategory, eq(categories.parentId, parentCategory.id))
+      .leftJoin(childCategory, eq(categories.id, childCategory.parentId))
+      .where(where)
+      .groupBy(
+        categories.id,
+        parentCategory.title,
+        categories.parentId,
+        categories.title,
+        categories.slug,
+        categories.status,
+        categories.depth,
+        categories.displayOrder,
+        categories.isFeatured,
+        categories.isShowNav,
+        categories.createdAt,
+      )
+      .orderBy(...orderBy)
+      .offset(offset)
+      .limit(limit),
     db
       .select({
         total: count(),
       })
-      .from(categories),
+      .from(categories)
+      .where(where),
   ]);
 
-  return result;
+  return {
+    data: rows,
+    meta: qb?.getMeta(countResult?.[0]?.total ?? 0),
+  };
 };
 
 export const CategoryServices = {

@@ -8,11 +8,11 @@ export const sendResponse = <T>(res: Response, data: TResponse<T>) => {
         total: data.meta.total,
         page: data.meta.page,
         limit: data.meta.limit,
-        total_pages: data.meta.total_pages ?? data.meta.totalPages ?? 0,
+        totalPages: data.meta.totalPages ?? 0,
       }
     : undefined;
 
-  const nextStep = data.next_step ?? data.nextStep;
+  const nextStep = data.nextStep;
 
   res.status(statusCode).json({
     success: true,
@@ -30,7 +30,7 @@ export const sendErrorResponse = <T>(res: Response, data: TResponse<T>) => {
         total: data.meta.total,
         page: data.meta.page,
         limit: data.meta.limit,
-        total_pages: data.meta.total_pages ?? data.meta.totalPages ?? 0,
+        totalPages: data.meta.totalPages ?? 0,
       }
     : undefined;
 

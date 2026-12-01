@@ -65,7 +65,8 @@ const getAllCategories = catchAsync(async (req, res) => {
   sendResponse(res, {
     statusCode: httpStatus.OK,
     message: "All categories are retrieved successfully.",
-    data: result,
+    data: result.data,
+    meta: result.meta,
   });
 });
 
