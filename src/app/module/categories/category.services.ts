@@ -7,6 +7,7 @@ import type {
   TCreateCategoryPayload,
   TGetAllCategoryQueryType,
   TUpdateCategoryPayload,
+  TUpdateCategoryStatusPayload,
 } from "./category.validations";
 import type { ICategoryFiles } from "@/app/interfaces/file.types";
 import { db } from "@/app/db";
@@ -21,7 +22,7 @@ import {
   getCategoryDescendants,
 } from "./category.utils";
 import { removeUndefined } from "@/app/utils/remove-undefined";
-import { count, eq, ilike, or, SQL } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or, SQL } from "drizzle-orm";
 import { DrizzleQueryBuilder } from "@/app/utils/drizzle-builder";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -460,12 +461,7 @@ const getCategoryBySlug = async (slug: string) => {
 // Get all categories:
 const getAllCategories = async (query: TGetAllCategoryQueryType) => {
   const qb = new DrizzleQueryBuilder(categories, query)
-    .search([
-      categories.title,
-      categories.description,
-      categories.slug,
-      categories.status,
-    ])
+    .search([categories.title, categories.description, categories.slug])
     .filter({
       status: categories.status,
       parentId: categories.parentId,
@@ -542,10 +538,215 @@ const getAllCategories = async (query: TGetAllCategoryQueryType) => {
   };
 };
 
+// Get all navbar categories:
+const toggleIsFeatured = async (id: string) => {
+  const category = await db.query.categories.findFirst({
+    where: { id },
+  });
+
+  if (!category) {
+    throw new NotFoundError("Category not found.");
+  }
+
+  const nextFeatured = !category.isFeatured;
+
+  if (nextFeatured && category.status !== "active") {
+    throw new BadRequest(
+      `You cannot add ${getArticle(category.status)} ${category.status} category as featured.`,
+    );
+  }
+
+  const [updated] = await db
+    .update(categories)
+    .set({ isFeatured: nextFeatured })
+    .where(
+      nextFeatured
+        ? and(eq(categories.id, category.id), eq(categories.status, "active"))
+        : eq(categories.id, category.id),
+    )
+    .returning();
+
+  if (!updated) {
+    throw new BadRequest(
+      "Category status changed before it could be featured.",
+    );
+  }
+
+  return updated;
+};
+
+const toggleShowNavbar = async (id: string) => {
+  const category = await db.query.categories.findFirst({
+    where: { id },
+  });
+
+  if (!category) {
+    throw new NotFoundError("Category not found.");
+  }
+
+  const nextIsShowNav = !category.isShowNav;
+
+  if (nextIsShowNav && category.status !== "active") {
+    throw new BadRequest(
+      `You cannot show the navbar for ${getArticle(category.status)} ${category.status} category.`,
+    );
+  }
+
+  const [updated] = await db
+    .update(categories)
+    .set({ isShowNav: nextIsShowNav })
+    .where(
+      nextIsShowNav
+        ? and(eq(categories.id, category.id), eq(categories.status, "active"))
+        : eq(categories.id, category.id),
+    )
+    .returning();
+
+  if (!updated) {
+    throw new BadRequest(
+      "Category status changed before navbar visibility could be enabled.",
+    );
+  }
+
+  return updated;
+};
+
+const updateStatus = async (
+  id: string,
+  payload: TUpdateCategoryStatusPayload,
+) => {
+  const nextStatus = payload.status;
+
+  await db.transaction(async (tx) => {
+    const category = await tx.query.categories.findFirst({
+      where: { id },
+    });
+
+    if (!category) {
+      throw new NotFoundError("Category not found.");
+    }
+
+    if (category.status === nextStatus) {
+      return category;
+    }
+
+    if (category.status === "archived" && nextStatus === "active") {
+      throw new BadRequest(
+        "Restore the archived category to inactive before activating it.",
+      );
+    }
+
+    // Before attempt to active ,check parent status:
+    if (
+      category.parentId &&
+      (nextStatus === "active" || nextStatus === "inactive")
+    ) {
+      const parent = await tx.query.categories.findFirst({
+        where: { id: category.parentId },
+      });
+
+      if (!parent || parent.status !== "active") {
+        throw new BadRequest(
+          "Cannot activate or restore a category while its parent category is not active.",
+        );
+      }
+    }
+
+    // Before inactive or archive a category make all the sub categories
+    if (nextStatus === "inactive" || nextStatus === "archived") {
+      const blockingChild = await tx.query.categories.findFirst({
+        where: {
+          parentId: category.id,
+          status: nextStatus === "inactive" ? "active" : { ne: "archived" },
+        },
+      });
+
+      if (blockingChild) {
+        throw new BadRequest(
+          nextStatus === "inactive"
+            ? "Deactivate all active subcategories before deactivating this category."
+            : "Archive all subcategories before archiving this category.",
+        );
+      }
+    }
+
+    // Should reset Flags:
+    const shouldResetFlags = nextStatus !== "active";
+
+    const [updated] = await tx
+      .update(categories)
+      .set({
+        status: nextStatus,
+        ...(shouldResetFlags && {
+          isFeatured: false,
+          isShowNav: false,
+        }),
+      })
+      .where(eq(categories.id, category.id))
+      .returning();
+
+    return updated;
+  });
+};
+
+interface INavigationCategoryDisplay {
+  id: string;
+  parentId: string | null;
+  title: string;
+  slug: string;
+  imageUrl: string | null;
+  imageAltText: string | null;
+  depth: number;
+  displayOrder: number;
+  children: INavigationCategoryDisplay[];
+}
+
+const getNavbarCategoriesTree = async () => {
+  const rows = await db
+    .select({
+      id: categories.id,
+      parentId: categories.parentId,
+      title: categories.title,
+      slug: categories.slug,
+      imageUrl: categories.imageUrl,
+      imageAltText: categories.imageAltText,
+      depth: categories.depth,
+      displayOrder: categories.displayOrder,
+    })
+    .from(categories)
+    .where(and(eq(categories.status, "active"), eq(categories.isShowNav, true)))
+    .orderBy(desc(categories.depth));
+
+  const categoryMap = new Map<string, INavigationCategoryDisplay>();
+  const roots: INavigationCategoryDisplay[] = [];
+
+  for (const row of rows) {
+    if (categoryMap.has(row.id)) continue;
+    categoryMap.set(row.id, { ...row, children: [] });
+  }
+
+  for (const node of categoryMap.values()) {
+    if (node && node.parentId) {
+      // get the parent node:
+      const parentNode = categoryMap.get(node.parentId);
+
+      parentNode?.children?.push(node);
+    } else if (!node.parentId) {
+      roots.push(node);
+    }
+  }
+
+  return roots;
+};
+
 export const CategoryServices = {
   createCategory,
   updateCategoryByID,
   getCategoryByID,
   getCategoryBySlug,
   getAllCategories,
+  toggleIsFeatured,
+  toggleShowNavbar,
+  updateStatus,
+  getNavbarCategoriesTree,
 };

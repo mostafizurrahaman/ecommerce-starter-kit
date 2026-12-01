@@ -7,6 +7,7 @@ import {
 import { categoryStatusEnum } from "@/app/db/schemas";
 import {
   enumStrBoolean,
+  enumString,
   getBaseQuerySchema,
   optionalEnumString,
   optionalNumber,
@@ -113,7 +114,7 @@ export const getCategoryBySlug = z.object({
   }),
 });
 
-export const getAllCategories = z.object({
+const getAllCategories = z.object({
   query: z.object({
     ...getBaseQuerySchema(
       categorySortableFields,
@@ -128,6 +129,16 @@ export const getAllCategories = z.object({
     status: optionalEnumString(categoryStatusEnum.enumValues, "Status"),
   }),
 });
+
+const updateCategoryStatusById = z.object({
+  params: z.object({
+    id: requiredUUID("Category ID"),
+  }),
+  body: z.object({
+    status: enumString(categoryStatusEnum.enumValues),
+  }),
+});
+
 export const CategoryValidations = {
   createCategory,
   updatedCategoryByID,
@@ -144,4 +155,8 @@ export type TUpdateCategoryPayload = z.infer<
 
 export type TGetAllCategoryQueryType = z.infer<
   typeof getAllCategories.shape.query
+>;
+
+export type TUpdateCategoryStatusPayload = z.infer<
+  typeof updateCategoryStatusById.shape.body
 >;
