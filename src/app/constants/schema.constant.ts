@@ -1,0 +1,15 @@
+// Category Schema:
+export const categorySortableFields = [
+  "displayOrder",
+  "title",
+  "updatedAt",
+  "createdAt",
+  "isFeatured",
+  "depth",
+];
+export const categoryDefaultSortableField = "createdAt";
+export const categorySearchableFields = ["title", "slug", "description"];
+export const CategoryView = {
+  FLAT: "flat",
+  TREE: "tree",
+} as const;

@@ -5,6 +5,7 @@ import {
 } from "@/app/db/schemas";
 import type {
   TCreateCategoryPayload,
+  TGetAllCategoryQueryType,
   TUpdateCategoryPayload,
 } from "./category.validations";
 import type { ICategoryFiles } from "@/app/interfaces/file.types";
@@ -20,7 +21,7 @@ import {
   getCategoryDescendants,
 } from "./category.utils";
 import { removeUndefined } from "@/app/utils/remove-undefined";
-import { eq } from "drizzle-orm";
+import { count, eq, ilike, or, SQL } from "drizzle-orm";
 
 // Create category:
 const createCategory = async (
@@ -35,6 +36,8 @@ const createCategory = async (
     displayOrder,
     imageAltText,
     metaTitle,
+    isFeatured,
+    isShowNav,
     metaDescription,
   } = payload;
 
@@ -111,6 +114,8 @@ const createCategory = async (
       displayOrder,
       metaTitle,
       metaDescription,
+      isFeatured,
+      isShowNav,
       ogImageUrl: ogImageUrl,
       status: "active",
     };
@@ -392,8 +397,101 @@ const getCategoryByID = async (id: string) => {
   return category;
 };
 
+// Get Category By ID:
+const getCategoryBySlug = async (slug: string) => {
+  const category = await db.query.categories.findFirst({
+    where: {
+      slug,
+    },
+    columns: {
+      id: true,
+      title: true,
+      description: true,
+      slug: true,
+      status: true,
+      depth: true,
+      parentId: true,
+      displayOrder: true,
+      imageAltText: true,
+      imageUrl: true,
+      metaTitle: true,
+      metaDescription: true,
+      ogImageUrl: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+    with: {
+      parent: {
+        columns: {
+          id: true,
+          title: true,
+          description: true,
+          slug: true,
+          status: true,
+          depth: true,
+        },
+      },
+      children: {
+        columns: {
+          id: true,
+          title: true,
+          description: true,
+          slug: true,
+          status: true,
+          depth: true,
+          displayOrder: true,
+        },
+        where: {
+          status: "active",
+        },
+      },
+    },
+  });
+
+  if (!category) {
+    throw new NotFoundError("Category not found.");
+  }
+
+  return category;
+};
+
+// Get all categories:
+const getAllCategories = async (query: TGetAllCategoryQueryType) => {
+  const {
+    page,
+    limit,
+    searchTerm,
+    sortBy,
+    sortOrder,
+    depth,
+    isFeatured,
+    isShowNav,
+    parentId,
+    status,
+  } = query;
+  const conditions: SQL[] = [];
+
+  // searching:
+  if (searchTerm) {
+    conditions.push(or());
+  }
+
+  const result = await Promise.all([
+    db.select().from(categories),
+    db
+      .select({
+        total: count(),
+      })
+      .from(categories),
+  ]);
+
+  return result;
+};
+
 export const CategoryServices = {
   createCategory,
   updateCategoryByID,
   getCategoryByID,
+  getCategoryBySlug,
+  getAllCategories,
 };

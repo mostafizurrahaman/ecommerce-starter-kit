@@ -1,7 +1,20 @@
 import {
+  categoryDefaultSortableField,
+  categorySortableFields,
+  SortOrder,
+  sortOrderValues,
+} from "@/app/constants";
+import { categoryStatusEnum } from "@/app/db/schemas";
+import {
+  enumStrBoolean,
+  getBaseQuerySchema,
+  optionalEnumString,
+  optionalNumber,
   optionalString,
+  positiveNumber,
   preprocessNullString,
   requiredNumber,
+  requiredStrBoolean,
   requiredString,
 } from "@/app/utils";
 import { requiredUUID } from "@/app/utils/zod/uuid";
@@ -31,6 +44,8 @@ const createCategory = z.object({
       .min(1, {
         error: "Minimum display order must be 1.",
       }),
+    isFeatured: requiredStrBoolean("isFeatured").optional().default(false),
+    isShowNav: requiredStrBoolean("isShowNav").optional().default(false),
     metaTitle: preprocessNullString(optionalString("Meta title").nullable()),
     metaDescription: preprocessNullString(
       optionalString("Meta description").nullable(),
@@ -69,6 +84,8 @@ const updatedCategoryByID = z.object({
         error: "Minimum display order must be 1.",
       })
       .optional(),
+    isFeatured: requiredStrBoolean("isFeatured").optional().default(false),
+    isShowNav: requiredStrBoolean("isShowNav").optional().default(false),
     metaTitle: preprocessNullString(optionalString("Meta title").nullable()),
     metaDescription: preprocessNullString(
       optionalString("Meta description").nullable(),
@@ -82,14 +99,50 @@ const getCategoryByID = z.object({
   }),
 });
 
+export const getCategoryBySlug = z.object({
+  params: z.object({
+    slug: preprocessNullString(
+      requiredString("slug")
+        .min(3, {
+          error: "Slug min length must be 3.",
+        })
+        .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
+          error: "Invalid slug",
+        }),
+    ),
+  }),
+});
+
+export const getAllCategories = z.object({
+  query: z.object({
+    ...getBaseQuerySchema(
+      categorySortableFields,
+      categoryDefaultSortableField,
+      10,
+    ),
+
+    // Filterable fields:
+    parentId: requiredUUID("Parent ID").optional(),
+    depth: positiveNumber("Depth").optional(),
+    isFeatured: enumStrBoolean("isFeatured"),
+    isShowNav: enumStrBoolean("isFeatured"),
+    status: optionalEnumString(categoryStatusEnum.enumValues, "Status"),
+  }),
+});
 export const CategoryValidations = {
   createCategory,
   updatedCategoryByID,
   getCategoryByID,
+  getCategoryBySlug,
+  getAllCategories,
 };
 
 export type TCreateCategoryPayload = z.infer<typeof createCategory.shape.body>;
 
 export type TUpdateCategoryPayload = z.infer<
   typeof updatedCategoryByID.shape.body
+>;
+
+export type TGetAllCategoryQueryType = z.infer<
+  typeof getAllCategories.shape.query
 >;

@@ -2,6 +2,7 @@ import type { ICategoryFiles } from "@/app/interfaces/file.types";
 import { catchAsync, sendResponse } from "@/app/utils";
 import { CategoryServices } from "./category.services";
 import httpStatus from "@/app/constants/http-status";
+import type { TGetAllCategoryQueryType } from "./category.validations";
 
 const createCategory = catchAsync(async (req, res) => {
   const files = req.files as unknown as ICategoryFiles;
@@ -44,8 +45,34 @@ const getCategoryByID = catchAsync(async (req, res) => {
   });
 });
 
+const getCategoryBySlug = catchAsync(async (req, res) => {
+  const categorySlug = req.params.slug as string;
+
+  const result = await CategoryServices.getCategoryBySlug(categorySlug?.trim());
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "Category is retrieved successfully.",
+    data: result,
+  });
+});
+
+const getAllCategories = catchAsync(async (req, res) => {
+  const query = req.validQuery as TGetAllCategoryQueryType;
+
+  const result = await CategoryServices.getAllCategories(query);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "All categories are retrieved successfully.",
+    data: result,
+  });
+});
+
 export const CategoryController = {
   createCategory,
   updateCategoryById,
   getCategoryByID,
+  getCategoryBySlug,
+  getAllCategories,
 };

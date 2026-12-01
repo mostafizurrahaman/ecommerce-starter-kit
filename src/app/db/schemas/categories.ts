@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   pgEnum,
   pgTable,
@@ -43,6 +44,9 @@ export const categories = pgTable(
     status: categoryStatusEnum("status").default("active").notNull(),
 
     displayOrder: smallint("display_order").default(0).notNull(),
+
+    isFeatured: boolean("is_featured").default(false).notNull(),
+    isShowNav: boolean("is_show_nav").default(false).notNull(),
 
     // SEO fields
     metaTitle: varchar("meta_title", { length: 100 }),

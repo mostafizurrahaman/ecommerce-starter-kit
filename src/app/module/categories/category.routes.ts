@@ -49,10 +49,22 @@ router.patch(
 );
 
 router.get(
+  "/all",
+  auth("admin", "super_admin", "moderator"),
+  validateRequest(CategoryValidations.getAllCategories),
+  CategoryController.getAllCategories,
+);
+
+router.get(
   "/:id",
-  auth("super_admin", "admin", "moderator", "user"),
   validateRequest(CategoryValidations.getCategoryByID),
   CategoryController.getCategoryByID,
+);
+
+router.get(
+  "/:slug/details",
+  validateRequest(CategoryValidations.getCategoryBySlug),
+  CategoryController.getCategoryBySlug,
 );
 
 export const categoryRoutes = router;
