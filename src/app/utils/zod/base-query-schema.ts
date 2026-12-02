@@ -5,7 +5,7 @@ import {
 } from "@/app/constants";
 import { optionalEnumString } from "./enum";
 import { positiveNumber } from "./number";
-import { optionalString } from "./string";
+import { optionalString, preprocessNullString } from "./string";
 
 export const getBaseQuerySchema = (
   sortableFields: string[],
@@ -20,3 +20,10 @@ export const getBaseQuerySchema = (
   ),
   sortOrder: optionalEnumString(sortOrderValues, "Sort order").default("desc"),
 });
+
+export const metaBaseQuery = {
+  metaTitle: preprocessNullString(optionalString("Meta title").nullable()),
+  metaDescription: preprocessNullString(
+    optionalString("Meta description").nullable(),
+  ),
+};

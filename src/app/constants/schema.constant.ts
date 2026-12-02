@@ -13,3 +13,13 @@ export const CategoryView = {
   FLAT: "flat",
   TREE: "tree",
 } as const;
+
+// Brand Constant:
+export const brandSortableFields = [
+  "displayOrder",
+  "status",
+  "createdAt",
+  "updatedAt",
+  "isFeatured",
+];
+

@@ -125,7 +125,7 @@ const getAllCategories = z.object({
     parentId: requiredUUID("Parent ID").optional(),
     depth: positiveNumber("Depth").optional(),
     isFeatured: enumStrBoolean("isFeatured"),
-    isShowNav: enumStrBoolean("isFeatured"),
+    isShowNav: enumStrBoolean("isShowNav"),
     status: optionalEnumString(categoryStatusEnum.enumValues, "Status"),
   }),
 });
