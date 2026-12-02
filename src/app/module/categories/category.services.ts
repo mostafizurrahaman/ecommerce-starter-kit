@@ -5,6 +5,7 @@ import {
 } from "@/app/db/schemas";
 import type {
   TCreateCategoryPayload,
+  TGetAllActiveCategoryQueryType,
   TGetAllCategoryQueryType,
   TUpdateCategoryPayload,
   TUpdateCategoryStatusPayload,
@@ -538,6 +539,17 @@ const getAllCategories = async (query: TGetAllCategoryQueryType) => {
   };
 };
 
+// Get all active categories
+
+const getAllActiveCategories = async (
+  query: TGetAllActiveCategoryQueryType,
+) => {
+  return getAllCategories({
+    ...query,
+    status: "active",
+  });
+};
+
 // Get all navbar categories:
 const toggleIsFeatured = async (id: string) => {
   const category = await db.query.categories.findFirst({
@@ -617,7 +629,7 @@ const updateStatus = async (
 ) => {
   const nextStatus = payload.status;
 
-  await db.transaction(async (tx) => {
+  const result = await db.transaction(async (tx) => {
     const category = await tx.query.categories.findFirst({
       where: { id },
     });
@@ -687,6 +699,16 @@ const updateStatus = async (
 
     return updated;
   });
+
+  return {
+    ...result,
+    message:
+      result?.status === "active"
+        ? "Category activated successfully."
+        : result?.status === "inactive"
+          ? "Category deactivated successfully."
+          : "Category archived successfully.",
+  };
 };
 
 interface INavigationCategoryDisplay {
@@ -717,6 +739,8 @@ const getNavbarCategoriesTree = async () => {
     .where(and(eq(categories.status, "active"), eq(categories.isShowNav, true)))
     .orderBy(desc(categories.depth));
 
+  console.log(rows);
+
   const categoryMap = new Map<string, INavigationCategoryDisplay>();
   const roots: INavigationCategoryDisplay[] = [];
 
@@ -731,7 +755,7 @@ const getNavbarCategoriesTree = async () => {
       const parentNode = categoryMap.get(node.parentId);
 
       parentNode?.children?.push(node);
-    } else if (!node.parentId) {
+    } else if (node.parentId === null) {
       roots.push(node);
     }
   }
@@ -745,6 +769,7 @@ export const CategoryServices = {
   getCategoryByID,
   getCategoryBySlug,
   getAllCategories,
+  getAllActiveCategories,
   toggleIsFeatured,
   toggleShowNavbar,
   updateStatus,

@@ -130,6 +130,24 @@ const getAllCategories = z.object({
   }),
 });
 
+const getAllActiveCategories = z.object({
+  query: getAllCategories.shape.query.omit({
+    status: true,
+  }),
+});
+
+const toggleFeatured = z.object({
+  params: z.object({
+    id: requiredUUID("Category ID"),
+  }),
+});
+
+const toggleShowNavbar = z.object({
+  params: z.object({
+    id: requiredUUID("Category ID"),
+  }),
+});
+
 const updateCategoryStatusById = z.object({
   params: z.object({
     id: requiredUUID("Category ID"),
@@ -145,6 +163,10 @@ export const CategoryValidations = {
   getCategoryByID,
   getCategoryBySlug,
   getAllCategories,
+  getAllActiveCategories,
+  toggleFeatured,
+  toggleShowNavbar,
+  updateCategoryStatusById,
 };
 
 export type TCreateCategoryPayload = z.infer<typeof createCategory.shape.body>;
@@ -155,6 +177,9 @@ export type TUpdateCategoryPayload = z.infer<
 
 export type TGetAllCategoryQueryType = z.infer<
   typeof getAllCategories.shape.query
+>;
+export type TGetAllActiveCategoryQueryType = z.infer<
+  typeof getAllActiveCategories.shape.query
 >;
 
 export type TUpdateCategoryStatusPayload = z.infer<
