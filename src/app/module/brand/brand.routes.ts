@@ -2,7 +2,8 @@ import { validateRequest } from "@/app/middlewares";
 import { auth } from "@/app/middlewares/auth";
 import { multerFactory } from "@/app/utils";
 import express, { Router } from "express";
-import { brandValidations } from "../banner/banners.validations";
+import { brandControllers } from "./brand.controllers";
+import { brandValidations } from "./brand.validation";
 
 const router: Router = express.Router();
 
@@ -23,5 +24,7 @@ router.post(
   ]),
   auth("super_admin", "admin", "moderator"),
   validateRequest(brandValidations.createBrandSchema),
-  brandController
+  brandControllers.createBrand,
 );
+
+

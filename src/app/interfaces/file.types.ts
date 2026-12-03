@@ -4,3 +4,8 @@ export interface ICategoryFiles {
   categoryImage: TMulterFile[];
   ogImage: TMulterFile[];
 }
+
+export interface IBrandFiles {
+  brandImage: TMulterFile[];
+  ogImage: TMulterFile[];
+}

@@ -11,12 +11,7 @@ import {
 import { meta_fields } from "./meta_fields";
 import { timestamps } from "./timestamps";
 
-export const brandStatusEnum = pgEnum("brand_status", [
-  "draft",
-  "active",
-  "inactive",
-  "archived",
-]);
+export const brandStatusEnum = pgEnum("brand_status", ["active", "inactive"]);
 
 export const brands = pgTable(
   "brands",
@@ -29,7 +24,7 @@ export const brands = pgTable(
     imageAltText: varchar("image_alt_text", { length: 120 }),
     isFeatured: boolean("is_featured").notNull().default(false),
     displayOrder: smallint("display_order").notNull().default(0),
-    status: brandStatusEnum("status").default("draft").notNull(),
+    status: brandStatusEnum("status").default("active").notNull(),
     ...meta_fields,
     ...timestamps,
   },
@@ -38,3 +33,5 @@ export const brands = pgTable(
     index("brand_is_featured").on(table.isFeatured),
   ],
 );
+
+export type TBrandStatusType = (typeof brandStatusEnum.enumValues)[number];
