@@ -65,7 +65,8 @@ const getAllBrands = catchAsync(async (req, res) => {
   sendResponse(res, {
     statusCode: httpStatus.OK,
     message: "All brands are retrieved successfully.",
-    data: result,
+    data: result.data,
+    meta: result.meta,
   });
 });
 
@@ -77,7 +78,8 @@ const getAllActiveBrands = catchAsync(async (req, res) => {
   sendResponse(res, {
     statusCode: httpStatus.OK,
     message: "All active brands are retrieved successfully.",
-    data: result,
+    data: result.data,
+    meta: result.meta,
   });
 });
 

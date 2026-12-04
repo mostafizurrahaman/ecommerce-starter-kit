@@ -77,19 +77,22 @@ const createBrand = async (
     }
 
     // Create the brand:
-    const brand = await db.insert(brands).values({
-      name,
-      slug,
-      description,
-      imageUrl: brandImageUrl,
-      imageAltText: brandImageUrl ? imageAltText : null,
-      displayOrder,
-      isFeatured: true,
-      status: "active",
-      metaTitle,
-      metaDescription,
-      ogImageUrl,
-    });
+    const [brand] = await db
+      .insert(brands)
+      .values({
+        name,
+        slug,
+        description,
+        imageUrl: brandImageUrl,
+        imageAltText: brandImageUrl ? imageAltText : null,
+        displayOrder,
+        isFeatured: false,
+        status: "active",
+        metaTitle,
+        metaDescription,
+        ogImageUrl,
+      })
+      .returning();
 
     return brand;
   } catch (error) {
@@ -177,12 +180,16 @@ const updateBrand = async (
     const updatedFields = removeUndefined(payload);
 
     // Create the brand:
-    const brand = await db.update(brands).set({
-      ...updatedFields,
-      slug: newSlug,
-      imageUrl: brandImageUrl,
-      ogImageUrl,
-    });
+    const [brand] = await db
+      .update(brands)
+      .set({
+        ...updatedFields,
+        slug: newSlug,
+        imageUrl: brandImageUrl,
+        ogImageUrl,
+      })
+      .where(eq(brands.id, existingBrand.id))
+      .returning();
 
     if (oldUrls?.length > 0) {
       deleteFilesByUrls(oldUrls).catch((err) => {
@@ -197,7 +204,7 @@ const updateBrand = async (
         console.log("Failed to delete uploaded brand files", err);
       });
     }
-
+    // console.log("Error", error?.cause);
     throw error;
   }
 };
@@ -231,6 +238,8 @@ const getBrandBySlug = async (slug: string) => {
 };
 
 const getAllBrands = async (query: TGetAllBrandQueryType) => {
+  console.log(query);
+
   const qb = new DrizzleQueryBuilder(brands, query)
     .search([brands.name, brands.description])
     .filter({
@@ -317,7 +326,7 @@ const updateBrandStatusById = async (id: string, status: TBrandStatusType) => {
     updatedData.isFeatured = false;
   }
 
-  const newBrand = await db
+  const [newBrand] = await db
     .update(brands)
     .set(updatedData)
     .where(eq(brands.id, brand.id))
@@ -343,7 +352,7 @@ const toggleFeatured = async (id: string) => {
     throw new BadRequest("Only active brand can be featured.");
   }
 
-  const newBrand = await db
+  const [newBrand] = await db
     .update(brands)
     .set({
       isFeatured,
@@ -366,13 +375,24 @@ const deleteBrand = async (id: string) => {
   }
 
   if (brand.status === "active") {
-    throw new BadRequest("Only inactive brand you can activate.");
+    throw new BadRequest("Only inactive brands can be deleted.");
   }
 
-  const deletedBrand = await db
+  const oldUrls = [brand.imageUrl, brand.ogImageUrl].filter(
+    (url): url is string => Boolean(url),
+  );
+
+  const [deletedBrand] = await db
     .delete(brands)
     .where(eq(brands.id, id))
     .returning();
+
+  // Delete Cloudinary images
+  if (oldUrls.length > 0) {
+    deleteFilesByUrls(oldUrls).catch((error) => {
+      console.error("Failed to delete brand images:", error);
+    });
+  }
 
   return deletedBrand;
 };

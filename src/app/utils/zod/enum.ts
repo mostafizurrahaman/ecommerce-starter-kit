@@ -65,6 +65,5 @@ export const enumStrBoolean = (fieldName = "Value") => {
       ],
       { error: `${fieldName} should be true or false` },
     )
-    .optional()
-    .default(false);
+    .optional();
 };

@@ -32,7 +32,7 @@ const updateBrandSchemaByIdSchema = z.object({
   }),
   body: z.object({
     name: preprocessNullString(optionalString("name")),
-    description: preprocessNullString(optionalString("description")),
+    description: preprocessNullString(optionalString("description").nullable()),
     displayOrder: preprocessNullString(
       positiveNumber("Display Order").optional(),
     ),
@@ -46,6 +46,12 @@ const updateBrandSchemaByIdSchema = z.object({
 const getBrandByIdSchema = z.object({
   params: z.object({
     id: requiredUUID("Brand ID"),
+  }),
+});
+
+const getBrandBySlugSchema = z.object({
+  params: z.object({
+    slug: requiredString("Brand slug"),
   }),
 });
 
@@ -79,14 +85,22 @@ export const updateBrandStatusSchemaByID = z.object({
   }),
 });
 
+export const deleteBrandByIdSchema = z.object({
+  params: z.object({
+    id: requiredUUID("Brand ID"),
+  }),
+});
+
 export const brandValidations = {
   createBrandSchema,
   updateBrandSchemaByIdSchema,
   getBrandByIdSchema,
+  getBrandBySlugSchema,
   getAllBrandsSchema,
   getAllActiveBrandSchema,
   updateBrandStatusSchemaByID,
   toggleFeaturedSchema,
+  deleteBrandByIdSchema,
 };
 
 export type TCreateBrandPayloadType = z.infer<

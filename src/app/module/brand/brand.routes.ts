@@ -27,4 +27,69 @@ router.post(
   brandControllers.createBrand,
 );
 
+router.patch(
+  "/:id",
+  multerFactory({
+    category: "image",
+    maxSizeInMB: 5,
+  }).fields([
+    {
+      name: "brandImage",
+      maxCount: 1,
+    },
+    {
+      name: "ogImage",
+      maxCount: 1,
+    },
+  ]),
+  auth("super_admin", "admin", "moderator"),
+  validateRequest(brandValidations.updateBrandSchemaByIdSchema),
+  brandControllers.updatedBrand,
+);
+router.get(
+  "/all",
+  auth("super_admin", "admin", "moderator"),
+  validateRequest(brandValidations.getAllBrandsSchema),
+  brandControllers.getAllBrands,
+);
 
+router.get(
+  "/active",
+  validateRequest(brandValidations.getAllActiveBrandSchema),
+  brandControllers.getAllActiveBrands,
+);
+
+router.get(
+  "/:id",
+  validateRequest(brandValidations.getBrandByIdSchema),
+  brandControllers.getBrandByID,
+);
+
+router.get(
+  "/:slug/details",
+  validateRequest(brandValidations.getBrandBySlugSchema),
+  brandControllers.getBrandBySlug,
+);
+
+router.patch(
+  "/:id/status",
+  auth("super_admin", "admin", "moderator"),
+  validateRequest(brandValidations.updateBrandStatusSchemaByID),
+  brandControllers.updateStatusByID,
+);
+
+router.patch(
+  "/:id/featured",
+  auth("super_admin", "admin", "moderator"),
+  validateRequest(brandValidations.toggleFeaturedSchema),
+  brandControllers.toggleFeatured,
+);
+
+router.delete(
+  "/:id",
+  auth("super_admin", "admin", "moderator"),
+  validateRequest(brandValidations.deleteBrandByIdSchema),
+  brandControllers.deleteBrandById,
+);
+
+export const brandRoutes = router;
