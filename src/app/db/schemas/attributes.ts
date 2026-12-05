@@ -15,3 +15,5 @@ export const attributes = pgTable("attributes", {
   sortOrder: smallint("sort_order").default(0).notNull(),
   ...timestamps,
 });
+
+export const displayAttributeTypes = displayTypeEnum.enumValues;

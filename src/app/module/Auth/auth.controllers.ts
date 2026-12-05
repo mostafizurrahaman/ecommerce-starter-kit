@@ -7,8 +7,9 @@ import {
   setCookie,
 } from "@/app/utils";
 import type { TMulterFile } from "@/app/interfaces/multer.types";
-import { authServices } from "./auth.services";
+
 import { getUserFromRequest } from "../../utils/get-user-from-req";
+import { authServices } from "./auth.services";
 
 const createUser = catchAsync(async (req, res) => {
   const profileImage = req.file as TMulterFile;
