@@ -9,3 +9,8 @@ export interface IBrandFiles {
   brandImage: TMulterFile[];
   ogImage: TMulterFile[];
 }
+
+export interface IProductFiles {
+  thumbnailImage?: TMulterFile[];
+  ogImage?: TMulterFile[];
+}
