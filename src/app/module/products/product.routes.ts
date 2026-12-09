@@ -33,6 +33,12 @@ router.post(
 );
 
 router.get(
+  "/stats",
+  auth("super_admin", "admin", "moderator"),
+  productControllers.getProductStats,
+);
+
+router.get(
   "/all",
   auth("super_admin", "admin", "moderator"),
   validateRequest(productValidations.getAllProductsSchema),

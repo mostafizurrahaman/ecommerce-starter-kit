@@ -123,20 +123,23 @@ export const validateVariantAttributes = async (
     throw new BadRequest("Duplicate attributeValueIds are not allowed.");
   }
 
-  // Fetch required attributes for the product's category
-  const requiredCategoryAttrs = await db
+  // Fetch all attributes assigned to the product's category
+  const categoryAttrs = await db
     .select({
       attributeId: categoryAttributes.attributeId,
       attributeName: attributes.name,
+      isRequired: categoryAttributes.isRequired,
     })
     .from(categoryAttributes)
     .innerJoin(attributes, eq(attributes.id, categoryAttributes.attributeId))
-    .where(
-      and(
-        eq(categoryAttributes.categoryId, categoryId),
-        eq(categoryAttributes.isRequired, true),
-      ),
-    );
+    .where(eq(categoryAttributes.categoryId, categoryId));
+
+  const allowedAttributeIds = new Set(
+    categoryAttrs.map((attr) => attr.attributeId),
+  );
+  const requiredCategoryAttrs = categoryAttrs.filter(
+    (attr) => attr.isRequired,
+  );
 
   let selectedValues: Array<{
     id: string;
@@ -161,12 +164,18 @@ export const validateVariantAttributes = async (
       throw new BadRequest("One or more attribute values do not exist.");
     }
 
-    // Ensure no two selected values belong to the same attribute
+    // Ensure every value belongs to an attribute assigned to this category
+    // and no two selected values belong to the same attribute
     const seenAttributeIds = new Set<string>();
     for (const val of selectedValues) {
       if (!val.attributeId) {
         throw new BadRequest(
           `Attribute value "${val.value}" is not linked to an attribute.`,
+        );
+      }
+      if (!allowedAttributeIds.has(val.attributeId)) {
+        throw new BadRequest(
+          `Attribute "${val.attributeName ?? val.attributeId}" is not assigned to this product's category.`,
         );
       }
       if (seenAttributeIds.has(val.attributeId)) {

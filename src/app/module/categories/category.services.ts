@@ -23,7 +23,7 @@ import {
   getCategoryDescendants,
 } from "./category.utils";
 import { removeUndefined } from "@/app/utils/remove-undefined";
-import { and, count, desc, eq, ilike, or, SQL } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or, sql, SQL } from "drizzle-orm";
 import { DrizzleQueryBuilder } from "@/app/utils/drizzle-builder";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -763,6 +763,21 @@ const getNavbarCategoriesTree = async () => {
   return roots;
 };
 
+const getCategoryStats = async () => {
+  const [summary] = await db
+    .select({
+      totalCategories: sql<number>`count(*)::int`,
+      activeCategories: sql<number>`count(*) filter (where ${categories.status} = 'active')::int`,
+      inactiveCategories: sql<number>`count(*) filter (where ${categories.status} = 'inactive')::int`,
+      featuredCategories: sql<number>`count(*) filter (where ${categories.isFeatured} = true)::int`,
+      navbarCategories: sql<number>`count(*) filter (where ${categories.showInNavbar} = true)::int`,
+      rootCategories: sql<number>`count(*) filter (where ${categories.parentId} is null)::int`,
+    })
+    .from(categories);
+
+  return summary!;
+};
+
 export const CategoryServices = {
   createCategory,
   updateCategoryByID,
@@ -774,4 +789,5 @@ export const CategoryServices = {
   toggleShowNavbar,
   updateStatus,
   getNavbarCategoriesTree,
+  getCategoryStats,
 };

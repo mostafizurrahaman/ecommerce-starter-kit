@@ -483,6 +483,32 @@ const validateCoupon = async (
   };
 };
 
+const getCouponStats = async () => {
+  const now = new Date();
+  const [couponSummary, usageSummary] = await Promise.all([
+    db
+      .select({
+        totalCoupons: sql<number>`count(*)::int`,
+        activeCoupons: sql<number>`count(*) filter (where ${coupons.isActive} = true and (${coupons.startsAt} is null or ${coupons.startsAt} <= ${now}) and (${coupons.expiresAt} is null or ${coupons.expiresAt} > ${now}))::int`,
+        scheduledCoupons: sql<number>`count(*) filter (where ${coupons.isActive} = true and ${coupons.startsAt} > ${now})::int`,
+        expiredCoupons: sql<number>`count(*) filter (where ${coupons.isActive} = true and ${coupons.expiresAt} <= ${now})::int`,
+        inactiveCoupons: sql<number>`count(*) filter (where ${coupons.isActive} = false)::int`,
+        totalRedemptions: sql<number>`coalesce(sum(${coupons.usedCount}), 0)::int`,
+      })
+      .from(coupons),
+    db
+      .select({
+        totalDiscountGiven: sql<string>`coalesce(sum(${couponUsages.discountAmount}), 0)::numeric(12,2)::text`,
+      })
+      .from(couponUsages),
+  ]);
+
+  return {
+    ...couponSummary[0]!,
+    ...usageSummary[0]!,
+  };
+};
+
 export const couponServices = {
   createCoupon,
   updateCouponById,
@@ -492,4 +518,5 @@ export const couponServices = {
   updateCouponStatusById,
   deleteCouponById,
   validateCoupon,
+  getCouponStats,
 };

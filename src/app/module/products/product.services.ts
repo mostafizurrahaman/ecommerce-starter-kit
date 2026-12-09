@@ -1357,6 +1357,34 @@ const deleteProductImageById = async (productId: string, imageId: string) => {
   return deleted;
 };
 
+const getProductStats = async () => {
+  const [productSummary, variantSummary] = await Promise.all([
+    db
+      .select({
+        totalProducts: sql<number>`count(*)::int`,
+        activeProducts: sql<number>`count(*) filter (where ${products.status} = 'active')::int`,
+        draftProducts: sql<number>`count(*) filter (where ${products.status} = 'draft')::int`,
+        archivedProducts: sql<number>`count(*) filter (where ${products.status} = 'archived')::int`,
+        featuredProducts: sql<number>`count(*) filter (where ${products.isFeatured} = true)::int`,
+        totalUnitsSold: sql<number>`coalesce(sum(${products.totalSold}), 0)::int`,
+      })
+      .from(products),
+    db
+      .select({
+        totalVariants: sql<number>`count(*)::int`,
+        activeVariants: sql<number>`count(*) filter (where ${variants.isActive} = true)::int`,
+        outOfStockVariants: sql<number>`count(*) filter (where ${variants.stockQuantity} = 0)::int`,
+        lowStockVariants: sql<number>`count(*) filter (where ${variants.stockQuantity} > 0 and ${variants.stockQuantity} <= ${variants.lowStockThreshold})::int`,
+      })
+      .from(variants),
+  ]);
+
+  return {
+    ...productSummary[0]!,
+    ...variantSummary[0]!,
+  };
+};
+
 export const productServices = {
   createProduct,
   updateProductById,
@@ -1375,4 +1403,5 @@ export const productServices = {
   uploadProductImages,
   updateProductImageById,
   deleteProductImageById,
+  getProductStats,
 };

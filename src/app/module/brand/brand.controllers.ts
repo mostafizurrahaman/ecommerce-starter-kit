@@ -120,6 +120,16 @@ const deleteBrandById = catchAsync(async (req, res) => {
   });
 });
 
+const getBrandStats = catchAsync(async (_req, res) => {
+  const result = await brandServices.getBrandStats();
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "Brand stats retrieved successfully.",
+    data: result,
+  });
+});
+
 export const brandControllers = {
   createBrand,
   updatedBrand,
@@ -130,4 +140,5 @@ export const brandControllers = {
   updateStatusByID,
   toggleFeatured,
   deleteBrandById,
+  getBrandStats,
 };

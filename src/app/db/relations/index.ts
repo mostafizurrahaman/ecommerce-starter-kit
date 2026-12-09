@@ -20,6 +20,7 @@ import { siteSettings } from "../schemas/site-settings";
 import { users } from "../schemas/users";
 import { variantAttributeValues } from "../schemas/variant-attribute-values";
 import { variants } from "../schemas/variants";
+import { visitorActivities } from "../schemas/visitors";
 
 export const relations = defineRelations(
   {
@@ -44,6 +45,7 @@ export const relations = defineRelations(
     users,
     variantAttributeValues,
     variants,
+    visitorActivities,
   },
   (r) => ({
     addresses: {
@@ -252,6 +254,14 @@ export const relations = defineRelations(
       orders: r.many.orders(),
       products: r.many.products(),
       mediaUploads: r.many.mediaUploads(),
+      visitorActivities: r.many.visitorActivities(),
+    },
+
+    visitorActivities: {
+      user: r.one.users({
+        from: r.visitorActivities.userId,
+        to: r.users.id,
+      }),
     },
 
     variantAttributeValues: {

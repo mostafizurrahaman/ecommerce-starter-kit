@@ -1,4 +1,4 @@
-import { count, eq } from "drizzle-orm";
+import { count, eq, sql } from "drizzle-orm";
 import { File_FOLDER_NAME } from "../../constants/folder_name";
 import { db } from "../../db";
 import { brands, type TBrandStatusType } from "../../db/schemas";
@@ -397,6 +397,19 @@ const deleteBrand = async (id: string) => {
   return deletedBrand;
 };
 
+const getBrandStats = async () => {
+  const [summary] = await db
+    .select({
+      totalBrands: sql<number>`count(*)::int`,
+      activeBrands: sql<number>`count(*) filter (where ${brands.status} = 'active')::int`,
+      inactiveBrands: sql<number>`count(*) filter (where ${brands.status} = 'inactive')::int`,
+      featuredBrands: sql<number>`count(*) filter (where ${brands.isFeatured} = true)::int`,
+    })
+    .from(brands);
+
+  return summary!;
+};
+
 export const brandServices = {
   createBrand,
   updateBrand,
@@ -407,4 +420,5 @@ export const brandServices = {
   updateBrandStatusById,
   toggleFeatured,
   deleteBrand,
+  getBrandStats,
 };

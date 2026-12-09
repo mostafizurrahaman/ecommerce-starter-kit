@@ -100,6 +100,16 @@ const validateCoupon = catchAsync(async (req, res) => {
   });
 });
 
+const getCouponStats = catchAsync(async (_req, res) => {
+  const result = await couponServices.getCouponStats();
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "Coupon stats retrieved successfully.",
+    data: result,
+  });
+});
+
 export const couponControllers = {
   createCoupon,
   updateCouponById,
@@ -109,4 +119,5 @@ export const couponControllers = {
   updateCouponStatus,
   deleteCouponById,
   validateCoupon,
+  getCouponStats,
 };

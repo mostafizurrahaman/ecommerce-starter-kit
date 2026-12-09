@@ -19,3 +19,4 @@ export * from "./cart_items";
 export * from "./orders";
 export * from "./order-items";
 export * from "./site-settings";
+export * from "./visitors";

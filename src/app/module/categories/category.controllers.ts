@@ -136,6 +136,16 @@ const getNavbarCategoriesTree = catchAsync(async (req, res) => {
   });
 });
 
+const getCategoryStats = catchAsync(async (_req, res) => {
+  const result = await CategoryServices.getCategoryStats();
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "Category stats retrieved successfully.",
+    data: result,
+  });
+});
+
 export const CategoryController = {
   createCategory,
   updateCategoryById,
@@ -147,4 +157,5 @@ export const CategoryController = {
   toggleShowNavbar,
   updateStatus,
   getNavbarCategoriesTree,
+  getCategoryStats,
 };

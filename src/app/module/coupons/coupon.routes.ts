@@ -22,6 +22,12 @@ router.post(
 );
 
 router.get(
+  "/stats",
+  auth("super_admin", "admin", "moderator"),
+  couponControllers.getCouponStats,
+);
+
+router.get(
   "/",
   auth("super_admin", "admin", "moderator"),
   validateRequest(couponValidations.getAllCouponsSchema),

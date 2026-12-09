@@ -47,6 +47,12 @@ router.patch(
   brandControllers.updatedBrand,
 );
 router.get(
+  "/stats",
+  auth("super_admin", "admin", "moderator"),
+  brandControllers.getBrandStats,
+);
+
+router.get(
   "/all",
   auth("super_admin", "admin", "moderator"),
   validateRequest(brandValidations.getAllBrandsSchema),

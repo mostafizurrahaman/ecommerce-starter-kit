@@ -49,6 +49,12 @@ router.patch(
 );
 
 router.get(
+  "/stats",
+  auth("admin", "super_admin", "moderator"),
+  CategoryController.getCategoryStats,
+);
+
+router.get(
   "/all",
   auth("admin", "super_admin", "moderator"),
   validateRequest(CategoryValidations.getAllCategories),

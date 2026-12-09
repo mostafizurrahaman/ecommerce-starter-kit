@@ -9,6 +9,12 @@ import { couponRoutes } from "../module/coupons/coupon.routes";
 import { cartRoutes } from "../module/carts/cart.routes";
 import { siteSettingRoutes } from "../module/site-settings/site-setting.routes";
 import { addressRoutes } from "../module/addresses/address.routes";
+import { bannerRoutes } from "../module/banner/banner.routes";
+import { mediaUploadRoutes } from "../module/media-uploads/media-upload.routes";
+import { userRoutes } from "../module/users/user.routes";
+import { orderRoutes } from "../module/orders/order.routes";
+import { dashboardRoutes } from "../module/dashboard/dashboard.routes";
+import { analyticsRoutes } from "../module/analytics/analytics.routes";
 
 const router: Router = express();
 
@@ -48,6 +54,30 @@ const routes = [
   {
     path: "/addresses",
     route: addressRoutes,
+  },
+  {
+    path: "/banners",
+    route: bannerRoutes,
+  },
+  {
+    path: "/media-uploads",
+    route: mediaUploadRoutes,
+  },
+  {
+    path: "/users",
+    route: userRoutes,
+  },
+  {
+    path: "/orders",
+    route: orderRoutes,
+  },
+  {
+    path: "/dashboard",
+    route: dashboardRoutes,
+  },
+  {
+    path: "/analytics",
+    route: analyticsRoutes,
   },
 ];
 

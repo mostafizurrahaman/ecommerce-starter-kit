@@ -74,3 +74,44 @@ export const couponLifecycleStatuses = [
 // Address Constant:
 export const addressSortableFields = ["city", "state", "postalCode", "country"];
 
+// Banner Constant:
+export const bannerSortableFields = [
+  "title",
+  "startsAt",
+  "endsAt",
+  "isActive",
+];
+
+// Media Upload Constant:
+export const mediaUploadSortableFields = [
+  "status",
+  "createdAt",
+  "updatedAt",
+];
+
+// User Constant:
+export const userSortableFields = [
+  "name",
+  "email",
+  "role",
+  "status",
+  "lastLogin",
+  "createdAt",
+  "updatedAt",
+];
+
+// Order Constant:
+export const orderSortableFields = [
+  "orderNumber",
+  "subtotal",
+  "discountAmount",
+  "deliveryCharge",
+  "totalAmount",
+  "orderStatus",
+  "paymentStatus",
+  "paymentMethod",
+  "paidAt",
+  "createdAt",
+  "updatedAt",
+];
+

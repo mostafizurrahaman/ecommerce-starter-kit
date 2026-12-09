@@ -5,7 +5,7 @@ import morgan from "morgan";
 import helmet from "helmet";
 import { getRateLimiter } from "@/app/libs";
 import globalErrorHandler from "@/app/middlewares/global-error-handler";
-import { notFound } from "@/app/middlewares";
+import { notFound, trackVisitor } from "@/app/middlewares";
 // import { allRoutes } from "@/app/routes";
 import { allRoutes } from "./app/routes";
 
@@ -42,9 +42,11 @@ app.use(
     origin: "*", //: TODO: Has to implement dynamic cors*
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+    allowedHeaders: ["Content-Type", "Authorization", "x-visitor-id", "x-session-token"],
   }),
 );
+
+app.use(trackVisitor);
 
 /**
  * ====================

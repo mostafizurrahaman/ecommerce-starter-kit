@@ -248,6 +248,16 @@ const deleteProductImageById = catchAsync(async (req, res) => {
   });
 });
 
+const getProductStats = catchAsync(async (_req, res) => {
+  const result = await productServices.getProductStats();
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "Product stats retrieved successfully.",
+    data: result,
+  });
+});
+
 export const productControllers = {
   createProduct,
   updateProductById,
@@ -266,4 +276,5 @@ export const productControllers = {
   uploadProductImages,
   updateProductImageById,
   deleteProductImageById,
+  getProductStats,
 };
