@@ -1,5 +1,7 @@
-import { and, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db, type TDb } from "@/app/db";
+
+type TTransaction = Parameters<Parameters<TDb["transaction"]>[0]>[0];
 import {
   addresses,
   cart_items,
@@ -8,6 +10,7 @@ import {
   couponUsages,
   coupons,
   orderItems,
+  orderStatusHistory,
   orders,
   products,
   users,
@@ -170,10 +173,11 @@ interface IPlaceOrderInTxParams {
   orderStatus?: "pending" | "confirmed" | "processing";
   manualTrxId?: string;
   manualSenderNumber?: string;
+  customerNote?: string;
 }
 
 const placeOrderInTransaction = async (
-  tx: TDb,
+  tx: TTransaction,
   params: IPlaceOrderInTxParams,
 ) => {
   const requestedItems = mergeRequestedItems(params.items);
@@ -323,7 +327,11 @@ const placeOrderInTransaction = async (
       : await resolveDeliveryCharge(
           tx,
           subtotal,
-          params.shippingZone,
+          // A saved address is server-verified: derive the zone from its stored city and
+          // ignore the client-sent zone. Guest orders can only rely on the submitted zone.
+          params.customer.resolvedCityForZone
+            ? undefined
+            : params.shippingZone,
           params.customer.resolvedCityForZone ?? params.customer.shippingAddress,
         );
 
@@ -352,9 +360,18 @@ const placeOrderInTransaction = async (
       paymentStatus: resolvedPaymentStatus,
       manualTrxId: params.manualTrxId ?? null,
       manualSenderNumber: params.manualSenderNumber ?? null,
+      customerNote: params.customerNote ?? null,
       paidAt: resolvedPaymentStatus === "paid" ? new Date() : null,
     })
     .returning();
+
+  await tx.insert(orderStatusHistory).values({
+    orderId: createdOrder!.id,
+    fromStatus: null,
+    toStatus: createdOrder!.orderStatus,
+    note: "Order placed",
+    changedBy: params.customer.userId,
+  });
 
   const createdItems = await tx
     .insert(orderItems)
@@ -461,6 +478,7 @@ const createOrder = async (
       paymentMethod: payload.paymentMethod,
       manualTrxId: payload.manualTrxId,
       manualSenderNumber: payload.manualSenderNumber,
+      customerNote: payload.customerNote,
     });
 
     if (cartIdToClear) {
@@ -501,9 +519,23 @@ const createAdminOrder = async (payload: TCreateAdminOrderPayload) => {
       orderStatus: payload.orderStatus,
       manualTrxId: payload.manualTrxId,
       manualSenderNumber: payload.manualSenderNumber,
+      customerNote: payload.customerNote,
     });
   });
 };
+
+const getStatusHistory = (orderId: string) =>
+  db
+    .select({
+      id: orderStatusHistory.id,
+      fromStatus: orderStatusHistory.fromStatus,
+      toStatus: orderStatusHistory.toStatus,
+      note: orderStatusHistory.note,
+      createdAt: orderStatusHistory.createdAt,
+    })
+    .from(orderStatusHistory)
+    .where(eq(orderStatusHistory.orderId, orderId))
+    .orderBy(asc(orderStatusHistory.createdAt));
 
 const getMyOrders = async (userId: string, query: TGetMyOrdersQuery) => {
   const qb = new DrizzleQueryBuilder(orders, query)
@@ -557,14 +589,15 @@ const getMyOrderById = async (orderId: string, userId: string) => {
     throw new NotFoundError("Order not found.");
   }
 
-  const items = await db
-    .select()
-    .from(orderItems)
-    .where(eq(orderItems.orderId, order.id));
+  const [items, statusHistory] = await Promise.all([
+    db.select().from(orderItems).where(eq(orderItems.orderId, order.id)),
+    getStatusHistory(order.id),
+  ]);
 
   return {
     ...order,
     items,
+    statusHistory,
   };
 };
 
@@ -584,14 +617,15 @@ const trackOrderByNumber = async (orderNumber: string, phone: string) => {
     throw new NotFoundError("Order not found with the provided order number and phone.");
   }
 
-  const items = await db
-    .select()
-    .from(orderItems)
-    .where(eq(orderItems.orderId, order.id));
+  const [items, statusHistory] = await Promise.all([
+    db.select().from(orderItems).where(eq(orderItems.orderId, order.id)),
+    getStatusHistory(order.id),
+  ]);
 
   return {
     ...order,
     items,
+    statusHistory,
   };
 };
 
@@ -621,6 +655,14 @@ const cancelMyOrder = async (orderId: string, userId: string) => {
       })
       .where(eq(orders.id, orderId))
       .returning();
+
+    await tx.insert(orderStatusHistory).values({
+      orderId,
+      fromStatus: existing.orderStatus,
+      toStatus: "cancelled",
+      note: "Cancelled by customer",
+      changedBy: userId,
+    });
 
     await restoreOrderStock(tx, orderId);
 
@@ -688,8 +730,9 @@ const getOrderByIdAdmin = async (orderId: string) => {
     throw new NotFoundError("Order not found.");
   }
 
-  const [items, couponRow] = await Promise.all([
+  const [items, statusHistory, couponRow] = await Promise.all([
     db.select().from(orderItems).where(eq(orderItems.orderId, order.id)),
+    getStatusHistory(order.id),
     order.couponId
       ? db
           .select({
@@ -707,6 +750,7 @@ const getOrderByIdAdmin = async (orderId: string) => {
   return {
     ...order,
     items,
+    statusHistory,
     coupon: couponRow[0] ?? null,
   };
 };
@@ -714,6 +758,7 @@ const getOrderByIdAdmin = async (orderId: string) => {
 const updateOrderStatus = async (
   orderId: string,
   payload: TUpdateOrderStatusPayload,
+  actorId: string | null = null,
 ) => {
   return db.transaction(async (tx) => {
     const [existing] = await tx
@@ -747,6 +792,14 @@ const updateOrderStatus = async (
       })
       .where(eq(orders.id, orderId))
       .returning();
+
+    await tx.insert(orderStatusHistory).values({
+      orderId,
+      fromStatus: existing.orderStatus,
+      toStatus: payload.orderStatus,
+      note: payload.note ?? null,
+      changedBy: actorId,
+    });
 
     if (
       payload.orderStatus === "cancelled" ||

@@ -89,6 +89,19 @@ const deleteAddressById = catchAsync(async (req, res) => {
   });
 });
 
+const setDefaultAddress = catchAsync(async (req, res) => {
+  const user = await getUserFromRequest(req);
+  const id = req.params.id as string;
+
+  const result = await addressServices.setDefaultAddress(id, user.id);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "Default address updated successfully.",
+    data: result,
+  });
+});
+
 export const addressControllers = {
   createAddress,
   getMyAddresses,
@@ -96,4 +109,5 @@ export const addressControllers = {
   getAddressById,
   updateAddressById,
   deleteAddressById,
+  setDefaultAddress,
 };

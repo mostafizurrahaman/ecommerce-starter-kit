@@ -9,6 +9,7 @@ export const SettingTypeEnum = pgEnum("setting_type", [
   "contact_info",
   "shipping_charge",
   "delivery_fee_type",
+  "payment_details",
 ]);
 
 export const siteSettings = pgTable("site_settings", {

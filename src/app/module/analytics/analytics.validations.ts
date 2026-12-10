@@ -2,9 +2,9 @@ import z from "zod";
 import {
   enumString,
   optionalDate,
-  optionalString,
   preprocessNullString,
   requiredNumber,
+  requiredString,
 } from "@/app/utils";
 
 export const visitorAnalyticsPeriods = [
@@ -20,13 +20,11 @@ const heartbeatSchema = z.object({
   body: z
     .object({
       visitorId: preprocessNullString(
-        optionalString("Visitor ID").max(100, {
-          message: "Visitor ID cannot exceed 100 characters",
-        }),
+        requiredString("Visitor ID").max(100, { message: "Visitor ID cannot exceed 100 characters" }).optional(),
       ),
     })
     .optional()
-    .default({}),
+    .default({ visitorId: undefined }),
 });
 
 const getVisitorAnalyticsSchema = z.object({

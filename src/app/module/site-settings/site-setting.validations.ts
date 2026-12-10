@@ -186,6 +186,21 @@ export const deliveryFeeTypeSchema = z.object({
   outsideDhaka: nonNegativeNumber("Outside Dhaka delivery fee"),
 });
 
+const optionalAccount = (fieldName: string) =>
+  requiredString(fieldName).max(100).optional().nullable();
+
+/** Merchant account details shown to customers who pay manually (bKash / Nagad / Rocket / bank). */
+export const paymentDetailsSchema = z.object({
+  bkash: optionalAccount("bKash number"),
+  nagad: optionalAccount("Nagad number"),
+  rocket: optionalAccount("Rocket number"),
+  bankName: optionalAccount("Bank name"),
+  bankAccountName: optionalAccount("Bank account name"),
+  bankAccountNumber: optionalAccount("Bank account number"),
+  bankBranch: optionalAccount("Bank branch"),
+  instructions: requiredString("Instructions").max(500).optional().nullable(),
+});
+
 export const settingSchemasByKey = {
   light_theme: shadcnThemeSchema,
   dark_theme: shadcnThemeSchema,
@@ -194,6 +209,7 @@ export const settingSchemasByKey = {
   contact_info: contactInfoSchema,
   shipping_charge: shippingChargeSchema,
   delivery_fee_type: deliveryFeeTypeSchema,
+  payment_details: paymentDetailsSchema,
 } as const;
 
 export const partialSettingSchemasByKey = {
@@ -204,6 +220,7 @@ export const partialSettingSchemasByKey = {
   contact_info: contactInfoSchema.partial(),
   shipping_charge: shippingChargeSchema.partial(),
   delivery_fee_type: deliveryFeeTypeSchema.partial(),
+  payment_details: paymentDetailsSchema.partial(),
 } as const;
 
 // ==========================================

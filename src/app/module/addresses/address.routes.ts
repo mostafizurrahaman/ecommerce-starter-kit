@@ -43,6 +43,13 @@ router.patch(
   addressControllers.updateAddressById,
 );
 
+router.patch(
+  "/:id/default",
+  auth(),
+  validateRequest(addressValidations.addressIdParamsSchema),
+  addressControllers.setDefaultAddress,
+);
+
 router.delete(
   "/:id",
   auth(),
