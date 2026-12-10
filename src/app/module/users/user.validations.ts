@@ -4,7 +4,6 @@ import { UserRoleEnum, UserStatus } from "@/app/db/schemas";
 import {
   enumString,
   getBaseQuerySchema,
-  optionalString,
   preprocessNullString,
   requiredStrBoolean,
   requiredString,
@@ -33,13 +32,11 @@ const deactivateMyAccountSchema = z.object({
   body: z
     .object({
       deletionReason: preprocessNullString(
-        optionalString("Deletion reason").max(255, {
-          message: "Deletion reason cannot exceed 255 characters",
-        }),
+        requiredString("Deletion reason").max(255, { message: "Deletion reason cannot exceed 255 characters" }).optional(),
       ),
     })
     .optional()
-    .default({}),
+    .default({ deletionReason: undefined }),
 });
 
 const getAllUsersSchema = z.object({
@@ -65,14 +62,10 @@ const updateUserStatusSchema = z.object({
     .object({
       status: enumString(UserStatus.enumValues, "Status"),
       blockedReason: preprocessNullString(
-        optionalString("Blocked reason").max(255, {
-          message: "Blocked reason cannot exceed 255 characters",
-        }),
+        requiredString("Blocked reason").max(255, { message: "Blocked reason cannot exceed 255 characters" }).optional(),
       ),
       deletionReason: preprocessNullString(
-        optionalString("Deletion reason").max(255, {
-          message: "Deletion reason cannot exceed 255 characters",
-        }),
+        requiredString("Deletion reason").max(255, { message: "Deletion reason cannot exceed 255 characters" }).optional(),
       ),
     })
     .refine(

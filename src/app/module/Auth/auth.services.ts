@@ -36,7 +36,7 @@ import { db } from "@/app/db";
 import { users, type TGetUser, type TInsertUser } from "../../db/schemas/users";
 import { and, eq } from "drizzle-orm";
 import { otps } from "@/app/db/schemas";
-import { checkResendCoolDown, createOrReplaceOTP } from "../otp";
+import { checkResendCoolDown, createOrReplaceOTP } from "../Otp";
 
 /**
  * CREATE USER:

@@ -1,4 +1,4 @@
-import { and, count, eq, ne, sql } from "drizzle-orm";
+import { and, count, desc, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/app/db";
 import { addresses, users } from "@/app/db/schemas";
 import {
@@ -63,6 +63,8 @@ const createAddress = async (
       city: payload.city,
       state: payload.state,
       country: payload.country,
+      // The first saved address becomes the default automatically
+      isDefault: Number(addressStats?.total ?? 0) === 0,
     })
     .returning();
 
@@ -101,7 +103,7 @@ const getMyAddresses = async (userId: string, query: TGetMyAddressesQuery) => {
       .select()
       .from(addresses)
       .where(where)
-      .orderBy(...orderBy)
+      .orderBy(desc(addresses.isDefault), ...orderBy)
       .offset(offset)
       .limit(limit),
     db.select({ total: count(addresses.id) }).from(addresses).where(where),
@@ -290,7 +292,56 @@ const deleteAddressById = async (id: string, userId: string) => {
     .where(and(eq(addresses.id, existing.id), eq(addresses.userId, userId)))
     .returning();
 
+  // Promote another address when the default one was removed
+  if (existing.isDefault) {
+    const [next] = await db
+      .select({ id: addresses.id })
+      .from(addresses)
+      .where(eq(addresses.userId, userId))
+      .limit(1);
+    if (next) {
+      await db
+        .update(addresses)
+        .set({ isDefault: true })
+        .where(eq(addresses.id, next.id));
+    }
+  }
+
   return deleted ?? existing;
+};
+
+const setDefaultAddress = async (id: string, userId: string) => {
+  const [existing] = await db
+    .select()
+    .from(addresses)
+    .where(eq(addresses.id, id))
+    .limit(1);
+
+  if (!existing) {
+    throw new NotFoundError("Address not found.");
+  }
+
+  if (existing.userId !== userId) {
+    throw new ForbiddenError(
+      "You do not have permission to modify this address.",
+    );
+  }
+
+  return db.transaction(async (tx) => {
+    // Clear first: a partial unique index allows only one default per user
+    await tx
+      .update(addresses)
+      .set({ isDefault: false })
+      .where(and(eq(addresses.userId, userId), eq(addresses.isDefault, true)));
+
+    const [updated] = await tx
+      .update(addresses)
+      .set({ isDefault: true })
+      .where(eq(addresses.id, id))
+      .returning();
+
+    return updated!;
+  });
 };
 
 export const addressServices = {
@@ -300,4 +351,5 @@ export const addressServices = {
   getAddressById,
   updateAddressById,
   deleteAddressById,
+  setDefaultAddress,
 };

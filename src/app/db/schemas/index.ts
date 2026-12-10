@@ -18,5 +18,6 @@ export * from "./carts";
 export * from "./cart_items";
 export * from "./orders";
 export * from "./order-items";
+export * from "./order-status-history";
 export * from "./site-settings";
 export * from "./visitors";

@@ -71,6 +71,9 @@ router.post(
   authControllers.refreshToken,
 );
 
+// Clears the HTTP-only refresh token cookie. Public: an expired session must still be able to log out.
+router.post("/logout", authControllers.logout);
+
 router.post(
   "/change-profile",
   multerFactory({

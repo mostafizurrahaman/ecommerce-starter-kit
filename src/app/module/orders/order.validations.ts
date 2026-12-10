@@ -8,9 +8,8 @@ import {
 import {
   enumString,
   getBaseQuerySchema,
-  optionalEmail,
-  optionalString,
   preprocessNullString,
+  requiredEmail,
   requiredNumber,
   requiredString,
 } from "@/app/utils";
@@ -43,32 +42,30 @@ const createOrderSchema = z.object({
     .object({
       addressId: preprocessNullString(requiredUUID("Address").optional()),
       customerName: preprocessNullString(
-        optionalString("Customer name").max(255, {
-          message: "Customer name cannot exceed 255 characters",
-        }),
+        requiredString("Customer name").max(255, { message: "Customer name cannot exceed 255 characters" }).optional(),
       ),
       customerEmail: preprocessNullString(
-        optionalEmail("Customer email").max(255, {
-          message: "Customer email cannot exceed 255 characters",
-        }),
+        requiredEmail("Customer email")
+          .max(255, { message: "Customer email cannot exceed 255 characters" })
+          .optional(),
       ),
       customerPhone: preprocessNullString(phoneSchema.optional()),
+      customerNote: preprocessNullString(
+        requiredString("Order note")
+          .max(1000, { message: "Order note cannot exceed 1000 characters" })
+          .optional(),
+      ),
       shippingAddress: preprocessNullString(
-        optionalString("Shipping address").max(1000, {
-          message: "Shipping address cannot exceed 1000 characters",
-        }),
+        requiredString("Shipping address").max(1000, { message: "Shipping address cannot exceed 1000 characters" }).optional(),
       ),
       shippingZone: enumString(shippingZones, "Shipping zone").optional(),
       couponCode: preprocessNullString(
-        optionalString("Coupon code")
-          .max(50, { message: "Coupon code cannot exceed 50 characters" })
+        requiredString("Coupon code").max(50, { message: "Coupon code cannot exceed 50 characters" }).optional()
           .transform((v) => v?.trim().toUpperCase()),
       ),
       paymentMethod: enumString(paymentMethodEnum.enumValues, "Payment method"),
       manualTrxId: preprocessNullString(
-        optionalString("Transaction ID").max(100, {
-          message: "Transaction ID cannot exceed 100 characters",
-        }),
+        requiredString("Transaction ID").max(100, { message: "Transaction ID cannot exceed 100 characters" }).optional(),
       ),
       manualSenderNumber: preprocessNullString(phoneSchema.optional()),
       items: z
@@ -146,6 +143,11 @@ const updateOrderStatusSchema = z.object({
   }),
   body: z.object({
     orderStatus: enumString(orderStatusEnum.enumValues, "Order status"),
+    note: preprocessNullString(
+      requiredString("Note")
+        .max(500, { message: "Note cannot exceed 500 characters" })
+        .optional(),
+    ),
   }),
 });
 
@@ -164,28 +166,28 @@ const createAdminOrderSchema = z.object({
       userId: preprocessNullString(requiredUUID("User").optional()),
       addressId: preprocessNullString(requiredUUID("Address").optional()),
       customerName: preprocessNullString(
-        optionalString("Customer name").max(255, {
-          message: "Customer name cannot exceed 255 characters",
-        }),
+        requiredString("Customer name").max(255, { message: "Customer name cannot exceed 255 characters" }).optional(),
       ),
       customerEmail: preprocessNullString(
-        optionalEmail("Customer email").max(255, {
-          message: "Customer email cannot exceed 255 characters",
-        }),
+        requiredEmail("Customer email")
+          .max(255, { message: "Customer email cannot exceed 255 characters" })
+          .optional(),
       ),
       customerPhone: preprocessNullString(phoneSchema.optional()),
+      customerNote: preprocessNullString(
+        requiredString("Order note")
+          .max(1000, { message: "Order note cannot exceed 1000 characters" })
+          .optional(),
+      ),
       shippingAddress: preprocessNullString(
-        optionalString("Shipping address").max(1000, {
-          message: "Shipping address cannot exceed 1000 characters",
-        }),
+        requiredString("Shipping address").max(1000, { message: "Shipping address cannot exceed 1000 characters" }).optional(),
       ),
       shippingZone: enumString(shippingZones, "Shipping zone").optional(),
       deliveryCharge: requiredNumber("Delivery charge")
         .min(0, { message: "Delivery charge cannot be negative" })
         .optional(),
       couponCode: preprocessNullString(
-        optionalString("Coupon code")
-          .max(50, { message: "Coupon code cannot exceed 50 characters" })
+        requiredString("Coupon code").max(50, { message: "Coupon code cannot exceed 50 characters" }).optional()
           .transform((v) => v?.trim().toUpperCase()),
       ),
       paymentMethod: enumString(paymentMethodEnum.enumValues, "Payment method"),
@@ -200,9 +202,7 @@ const createAdminOrderSchema = z.object({
         .optional()
         .default("pending"),
       manualTrxId: preprocessNullString(
-        optionalString("Transaction ID").max(100, {
-          message: "Transaction ID cannot exceed 100 characters",
-        }),
+        requiredString("Transaction ID").max(100, { message: "Transaction ID cannot exceed 100 characters" }).optional(),
       ),
       manualSenderNumber: preprocessNullString(phoneSchema.optional()),
       items: z
