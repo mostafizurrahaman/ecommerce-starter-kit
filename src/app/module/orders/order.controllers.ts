@@ -105,8 +105,9 @@ const getOrderByIdAdmin = catchAsync(async (req, res) => {
 });
 
 const updateOrderStatus = catchAsync(async (req, res) => {
+  const user = await getUserFromRequest(req);
   const id = req.params.id as string;
-  const result = await orderServices.updateOrderStatus(id, req.body);
+  const result = await orderServices.updateOrderStatus(id, req.body, user.id);
 
   sendResponse(res, {
     statusCode: httpStatus.OK,

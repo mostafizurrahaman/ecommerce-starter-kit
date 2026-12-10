@@ -5,6 +5,8 @@ import {
   catchAsync,
   // getUserFromRequest,
   setCookie,
+  clearCookie,
+  authCookieOptions,
 } from "@/app/utils";
 import type { TMulterFile } from "@/app/interfaces/multer.types";
 
@@ -45,11 +47,7 @@ const verifySignupOTP = catchAsync(async (req, res) => {
 const customerLogin = catchAsync(async (req, res) => {
   const result = await authServices.customerLogin(req.body);
 
-  setCookie(res, "refreshToken", result.refreshToken, {
-    httpOnly: true,
-    secure: false,
-    sameSite: "none",
-  });
+  setCookie(res, "refreshToken", result.refreshToken, authCookieOptions());
 
   sendResponse(res, {
     statusCode: httpStatus.OK,
@@ -61,11 +59,7 @@ const customerLogin = catchAsync(async (req, res) => {
 const adminLogin = catchAsync(async (req, res) => {
   const result = await authServices.adminLogin(req.body);
 
-  setCookie(res, "refreshToken", result.refreshToken, {
-    httpOnly: true,
-    secure: false,
-    sameSite: "none",
-  });
+  setCookie(res, "refreshToken", result.refreshToken, authCookieOptions());
 
   sendResponse(res, {
     statusCode: httpStatus.OK,
@@ -108,11 +102,7 @@ const changePassword = catchAsync(async (req, res) => {
   const user = await getUserFromRequest(req);
   const result = await authServices.changePassword(user, req.body);
 
-  setCookie(res, "refreshToken", result.refreshToken, {
-    httpOnly: true,
-    secure: false,
-    sameSite: "none",
-  });
+  setCookie(res, "refreshToken", result.refreshToken, authCookieOptions());
 
   sendResponse(res, {
     statusCode: httpStatus.OK,
@@ -126,16 +116,22 @@ const refreshToken = catchAsync(async (req, res) => {
 
   const result = await authServices.refreshToken(refreshToken);
 
-  setCookie(res, "refreshToken", result.refreshToken, {
-    httpOnly: true,
-    secure: false,
-    sameSite: "none",
-  });
+  setCookie(res, "refreshToken", result.refreshToken, authCookieOptions());
 
   sendResponse(res, {
     statusCode: httpStatus.OK,
     message: "Access token is retrieved successfully.",
     data: result,
+  });
+});
+
+const logout = catchAsync(async (_req, res) => {
+  clearCookie(res, "refreshToken", authCookieOptions());
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "You are logged out successfully.",
+    data: null,
   });
 });
 
@@ -168,5 +164,6 @@ export const authControllers = {
   resetPassword,
   changePassword,
   refreshToken,
+  logout,
   changeProfilePicture,
 };

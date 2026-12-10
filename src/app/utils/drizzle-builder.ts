@@ -188,6 +188,21 @@ export class DrizzleQueryBuilder<TTable extends PgTable> {
     };
   }
 
+  // Combined WHERE clause, optionally with extra conditions (e.g. ownership)
+  getWhere(extraConditions: SQL[] = []): SQL | undefined {
+    const all = [...this.conditions, ...extraConditions];
+    return all.length ? and(...all) : undefined;
+  }
+
+  getOrderBy(): SQL[] {
+    return this.orderByClauses;
+  }
+
+  getPagination(): { limit: number; offset: number; page: number } {
+    const { limit, offset, page } = this.build();
+    return { limit, offset, page };
+  }
+
   //   Pagination Meta
   getMeta(total: number) {
     const totalPages = Math.ceil(total / this.limitNumber);

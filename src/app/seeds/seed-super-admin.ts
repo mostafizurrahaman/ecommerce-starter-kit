@@ -1,34 +1,41 @@
-// import { configs } from "../configs";
-// // import { User, UserRoles, UserStatus, type IUser } from "../modules/User";
-// import { hashPassword, logger } from "../utils";
+import { eq } from "drizzle-orm";
+import { configs } from "../configs";
+import { db } from "../db";
+import { users } from "../db/schemas";
+import { hashPassword, logger } from "../utils";
 
-// export const sendSuperAdmin = async () => {
-//   // Check any super admin exists?:
-//   const superAdminExists = await User.findOne({
-//     role: UserRoles.SUPER_ADMIN,
-//   });
-//   if (superAdminExists) {
-//     logger.info("✅ Super admin has already been created.");
-//     return;
-//   }
+/** Creates the super admin from env vars if none exists. Returns its id. */
+export const seedSuperAdmin = async (): Promise<string> => {
+  const [existing] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.role, "super_admin"))
+    .limit(1);
 
-//   const hashedPassword = await hashPassword(
-//     configs.superAdmin.password,
-//     configs.passwordSaltRound,
-//   );
-//   const superAdminPayload = {
-//     name: `${configs.site.name}`,
-//     email: configs.superAdmin.email,
-//     password: hashedPassword,
-//     phone: configs.superAdmin.phone,
-//     role: UserRoles.SUPER_ADMIN,
-//     status: UserStatus.ACTIVE,
-//     isOtpVerified: true,
-//     authProviders: ["email"],
-//     profileImage: null,
-//     isTwoFactorEnabled: false,
-//   };
+  if (existing) {
+    logger.info("Super admin already exists.");
+    return existing.id;
+  }
 
-//   await User.create(superAdminPayload as IUser);
-//   logger.info("✅ Super admin is created successfully.");
-// };
+  const passwordHash = await hashPassword(
+    configs.superAdmin.password,
+    configs.passwordSaltRound,
+  );
+
+  const [created] = await db
+    .insert(users)
+    .values({
+      name: configs.site.name,
+      email: configs.superAdmin.email,
+      phone: configs.superAdmin.phone,
+      passwordHash,
+      role: "super_admin",
+      status: "active",
+      isOtpVerified: true,
+      verifiedAt: new Date(),
+    })
+    .returning({ id: users.id });
+
+  logger.info("Super admin created.");
+  return created!.id;
+};

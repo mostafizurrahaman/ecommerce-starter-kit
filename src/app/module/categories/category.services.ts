@@ -23,7 +23,7 @@ import {
   getCategoryDescendants,
 } from "./category.utils";
 import { removeUndefined } from "@/app/utils/remove-undefined";
-import { and, count, desc, eq, ilike, or, sql, SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, or, sql, SQL } from "drizzle-orm";
 import { DrizzleQueryBuilder } from "@/app/utils/drizzle-builder";
 import { alias } from "drizzle-orm/pg-core";
 
@@ -737,9 +737,8 @@ const getNavbarCategoriesTree = async () => {
     })
     .from(categories)
     .where(and(eq(categories.status, "active"), eq(categories.isShowNav, true)))
-    .orderBy(desc(categories.depth));
-
-  console.log(rows);
+    // Siblings follow the admin-defined display order (the tree is linked through the id map below)
+    .orderBy(asc(categories.displayOrder), asc(categories.title));
 
   const categoryMap = new Map<string, INavigationCategoryDisplay>();
   const roots: INavigationCategoryDisplay[] = [];
@@ -770,7 +769,7 @@ const getCategoryStats = async () => {
       activeCategories: sql<number>`count(*) filter (where ${categories.status} = 'active')::int`,
       inactiveCategories: sql<number>`count(*) filter (where ${categories.status} = 'inactive')::int`,
       featuredCategories: sql<number>`count(*) filter (where ${categories.isFeatured} = true)::int`,
-      navbarCategories: sql<number>`count(*) filter (where ${categories.showInNavbar} = true)::int`,
+      navbarCategories: sql<number>`count(*) filter (where ${categories.isShowNav} = true)::int`,
       rootCategories: sql<number>`count(*) filter (where ${categories.parentId} is null)::int`,
     })
     .from(categories);

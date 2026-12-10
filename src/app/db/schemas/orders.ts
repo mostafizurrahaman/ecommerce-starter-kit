@@ -85,6 +85,8 @@ export const orders = pgTable("orders", {
     .notNull(),
   manualTrxId: varchar("manual_trx_id", { length: 100 }),
   manualSenderNumber: varchar("manual_sender_number", { length: 20 }),
+  // Optional note from the customer (delivery instructions, gift message, ...)
+  customerNote: text("customer_note"),
   paidAt: timestamp("paid_at", { withTimezone: true, mode: "date" }),
   ...timestamps,
 });
